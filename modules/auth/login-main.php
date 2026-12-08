@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: text/html; charset=utf-8');
+$authAssetVersion = (new DateTime())->format('YmdHis');
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in | Task Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap">
+    <link rel="stylesheet" href="../../assets/style/app-style.css?v=<?php echo $authAssetVersion; ?>">
+    <link rel="stylesheet" href="style/auth-style.css?v=<?php echo $authAssetVersion; ?>">
+    <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script defer src="../../assets/script/app-script.js?v=<?php echo $authAssetVersion; ?>"></script>
+    <script defer src="../../assets/script/notifications-script.js?v=<?php echo $authAssetVersion; ?>"></script>
+    <script defer src="script/auth-script.js?v=<?php echo $authAssetVersion; ?>"></script>
+</head>
+<body class="auth-page">
+    <main class="auth-layout">
+        <a class="auth-brand" href="login-main.php">Task Monitor</a>
+        <section class="auth-card" aria-labelledby="authTitle">
+            <header class="auth-heading">
+                <h1 id="authTitle">Welcome back</h1>
+                <p>Log in to your workspace.</p>
+            </header>
+            <form class="auth-form" id="authLoginForm" method="post" data-auth-form="login">
+                <div class="auth-field">
+                    <label for="authEmail">Email address</label>
+                    <input id="authEmail" name="Email" type="email" placeholder="you@example.com" maxlength="254" autocomplete="username" required>
+                </div>
+                <div class="auth-field">
+                    <div class="auth-label-row">
+                        <label for="authPassword">Password</label>
+                        <button class="auth-password-toggle" type="button" data-auth-toggle="authPassword" aria-controls="authPassword" aria-label="Show password" aria-pressed="false">Show</button>
+                    </div>
+                    <input id="authPassword" name="Password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+                </div>
+                <a class="auth-forgot-link" href="forgot-password-main.php">Forgot password?</a>
+                <button class="task-monitoring-primary-button auth-submit" type="submit">Log in</button>
+            </form>
+            <p class="auth-footer">Don't have an account? <a href="signup-main.php">Sign up</a></p>
+        </section>
+        <noscript><p class="auth-script-notice">Enable JavaScript to try the form preview.</p></noscript>
+    </main>
+    <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true">
+        <span class="app-toast-mark" id="appToastMark" aria-hidden="true"></span>
+        <p id="appToastMessage"></p>
+    </div>
+</body>
+</html>

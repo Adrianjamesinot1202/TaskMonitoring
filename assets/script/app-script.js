@@ -36,7 +36,9 @@ if (typeof window.bindEvent !== 'function') {
 
 if (typeof window.jQuery === 'function') {
     $(document).ready(function () {
-        app_module_load(app_module_from_location(), false);
+        if (document.getElementById('appModuleContent')) {
+            app_module_load(app_module_from_location(), false);
+        }
     });
 
     bindEvent('click.appModuleNavigation', '[data-module-link]', function (event) {
@@ -48,6 +50,10 @@ if (typeof window.jQuery === 'function') {
     });
 
     $(window).on('popstate.appModuleNavigation hashchange.appModuleNavigation', function () {
+        if (!document.getElementById('appModuleContent')) {
+            return;
+        }
+
         var moduleName = app_module_from_location();
 
         if (moduleName === appModuleRequested && (appModuleNavigationPending || appModuleLoadingPage)) {
@@ -89,7 +95,9 @@ function app_module_loader_show(message) {
 function app_module_loader_hide() {
     var loader = document.getElementById('appModuleLoader');
     var content = document.getElementById('appModuleContent');
-    var focusHeading = appModuleNavigationPending;
+    // Move keyboard focus after sidebar navigation, without focusing the greeting on startup.
+    var focusHeading = appModuleNavigationPending && document.activeElement
+        && document.activeElement.matches('[data-module-link]:focus-visible');
 
     window.clearTimeout(appModuleLoaderGuardTimer);
     window.clearTimeout(appModuleLoaderHideTimer);

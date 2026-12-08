@@ -200,7 +200,7 @@ function dashboard_notepad_view(showNotes) {
         var template = document.getElementById('taskMonitoringNotepadItemTemplate');
         var noteCount = 0;
 
-        list.replaceChildren();
+        list.replaceChildren();100
 
         dashboardNotepadNotes.forEach(function (note, noteIndex) {
             if (!note.trim()) {
