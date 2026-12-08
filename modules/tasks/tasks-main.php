@@ -32,7 +32,7 @@ $tasksToday = new DateTimeImmutable('today');
 <section id="taskMonitoringBoard" aria-labelledby="taskMonitoringBoardTitle">
     <div class="task-monitoring-toolbar">
         <div class="task-monitoring-section-title">
-            <h2 id="taskMonitoringBoardTitle">My task board</h2>
+            <h2 id="taskMonitoringBoardTitle">My tasks</h2>
         </div>
         <div class="task-monitoring-toolbar-actions">
             <label class="task-monitoring-search" for="taskMonitoringSearch">
@@ -49,6 +49,22 @@ $tasksToday = new DateTimeImmutable('today');
                 <span>Add Task</span>
             </button>
         </div>
+    </div>
+
+    <div class="task-monitoring-view-switcher" role="group" aria-label="Task view">
+        <button class="task-monitoring-view-button is-active" type="button" data-task-layout="board" aria-pressed="true" aria-controls="taskMonitoringSummaryContainer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="4" y="4" width="6" height="16" rx="1.5"></rect>
+                <rect x="14" y="4" width="6" height="16" rx="1.5"></rect>
+            </svg>
+            <span>Board</span>
+        </button>
+        <button class="task-monitoring-view-button" type="button" data-task-layout="list" aria-pressed="false" aria-controls="taskMonitoringSummaryContainer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path>
+            </svg>
+            <span>List</span>
+        </button>
     </div>
 
     <div id="taskMonitoringSummaryContainer" data-module-component aria-live="polite">

@@ -56,6 +56,44 @@
     color: #9ba0ae;
 }
 
+.task-monitoring-view-switcher {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: -2px 0 18px;
+}
+
+.task-monitoring-view-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--task-muted);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.task-monitoring-view-button:hover {
+    color: var(--task-primary);
+    background: var(--task-primary-soft);
+}
+
+.task-monitoring-view-button.is-active {
+    border-color: #d8d9ff;
+    color: var(--task-primary);
+    background: var(--task-primary-soft);
+}
+
+.task-monitoring-view-button svg {
+    width: 16px;
+    height: 16px;
+}
+
 .task-monitoring-list-only {
     display: none;
 }

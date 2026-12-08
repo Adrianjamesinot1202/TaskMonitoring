@@ -58,6 +58,12 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
         </section>
         <noscript><p class="auth-script-notice">Enable JavaScript to try the form preview.</p></noscript>
     </main>
+    <div class="app-process-loader" id="loadingOverlay" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
+        <div class="app-module-loader-content">
+            <span class="app-module-loader-spinner" aria-hidden="true"></span>
+            <p>Processing...</p>
+        </div>
+    </div>
     <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true">
         <span class="app-toast-mark" id="appToastMark" aria-hidden="true"></span>
         <p id="appToastMessage"></p>

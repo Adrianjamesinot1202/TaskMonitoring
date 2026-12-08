@@ -10,10 +10,13 @@ if (
 }
 
 /**
- * Send the documented AJAX response and end the request.
- * Commit successful writes before calling this; any open transaction is rolled back.
+ * Send a standard success, warning, or error response as JSON for AJAX/CRUD requests.
+ * Include optional result data, field errors, a title, and action text when provided.
+ * Roll back any active transaction on $conn; commit successful writes before calling.
+ * The supplied $code is an application code, not the HTTP response status.
+ * End the PHP request after sending JSON so no extra output follows the response.
  */
-function json_msg_response(
+function app_json_response(
     int|string $code,
     string $status,
     string $msg,

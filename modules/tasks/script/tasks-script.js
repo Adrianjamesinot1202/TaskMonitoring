@@ -78,6 +78,10 @@ bindEvent('click.taskMonitoringLoadMore', '[data-task-load-more]', function () {
     tasks_load_more(this.getAttribute('data-task-load-more'));
 });
 
+bindEvent('click.taskMonitoringLayout', '[data-task-layout]', function () {
+    tasks_change_layout(this.getAttribute('data-task-layout'));
+});
+
 bindEvent('click.taskMonitoringListStatus', '[data-list-status]', function () {
     tasks_change_list_status(this.getAttribute('data-list-status'));
 });
@@ -154,11 +158,7 @@ function tasks_init() {
 
 function tasks_summary() {
     var summaryContainer = $('#taskMonitoringSummaryContainer');
-    var loadingMarkup = typeof window.loading === 'function'
-        ? window.loading('Loading tasks...')
-        : '<div class="task-monitoring-empty-state is-visible"><p>Loading tasks...</p></div>';
-
-    summaryContainer.html(loadingMarkup);
+    summaryContainer.html(loading('Loading tasks...'));
 
     return $.post('modules/tasks/components/TaskCards_Summary.php', {}, function (html) {
         if (taskMonitoringTabResizeObserver) {
@@ -317,6 +317,13 @@ function tasks_change_layout(layout) {
     var summary = document.querySelector('[data-task-summary]');
 
     taskMonitoringLayout = layout === 'list' ? 'list' : 'board';
+
+    document.querySelectorAll('[data-task-layout]').forEach(function (button) {
+        var isActive = button.getAttribute('data-task-layout') === taskMonitoringLayout;
+
+        button.classList.toggle('is-active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+    });
 
     if (!summary) {
         return;

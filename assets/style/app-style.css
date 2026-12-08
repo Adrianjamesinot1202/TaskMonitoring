@@ -62,6 +62,44 @@ textarea:focus-visible {
     outline-offset: 2px;
 }
 
+body.loading-active {
+    overflow: hidden;
+}
+
+.app-process-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(244, 246, 251, 0.94);
+}
+
+.app-process-loader[hidden] {
+    display: none;
+}
+
+.app-process-loader:focus {
+    outline: none;
+}
+
+.app-component-loader {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 12px;
+    min-height: 120px;
+    padding: 24px;
+}
+
+.app-component-loader p {
+    margin: 0;
+    color: var(--task-muted);
+    font-size: 12px;
+}
+
 .app-module-loader {
     position: absolute;
     inset: 0;

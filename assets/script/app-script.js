@@ -16,6 +16,9 @@ var appModuleComponentRequests = [];
 var appModuleSequence = 0;
 var appModuleLoaderGuardTimer = null;
 var appModuleLoaderHideTimer = null;
+var appProcessLoaderSequence = 0;
+var appProcessLoaderInertElements = [];
+var appProcessLoaderLastFocusedElement = null;
 
 // Shared delegated event binding for module scripts.
 if (typeof window.bindEvent !== 'function') {
@@ -67,6 +70,98 @@ if (typeof window.jQuery === 'function') {
 //===================================================================================================
 // SHARED FUNCTIONS
 //===================================================================================================
+
+/**
+ * Return spinner HTML for a component waiting for an AJAX response.
+ * The optional message is inserted as text so it cannot inject HTML.
+ */
+function loading(message = 'Loading...') {
+    var loader = document.createElement('div');
+    var spinner = document.createElement('span');
+    var caption = document.createElement('p');
+
+    loader.className = 'app-component-loader';
+    loader.setAttribute('role', 'status');
+    loader.setAttribute('aria-live', 'polite');
+    spinner.className = 'app-module-loader-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    caption.textContent = String(message);
+    loader.appendChild(spinner);
+    loader.appendChild(caption);
+
+    return loader.outerHTML;
+}
+
+/**
+ * Show the shared loadingOverlay before a save, update, or delete request.
+ * Prevent scrolling and background interaction until endProcessLoader() finishes.
+ */
+function startProcessLoader() {
+    var loader = document.getElementById('loadingOverlay');
+
+    if (!loader) {
+        return;
+    }
+
+    appProcessLoaderSequence++;
+
+    if (loader.hidden) {
+        appProcessLoaderLastFocusedElement = document.activeElement;
+    }
+
+    Array.prototype.forEach.call(document.body.children, function (element) {
+        if (element !== loader && element.id !== 'appToast' && !element.hasAttribute('inert')
+            && !/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(element.tagName)) {
+            element.setAttribute('inert', '');
+            appProcessLoaderInertElements.push(element);
+        }
+    });
+
+    loader.hidden = false;
+    loader.style.display = 'flex';
+    document.body.classList.add('loading-active');
+    loader.focus({ preventScroll: true });
+}
+
+/**
+ * Hide the process overlay after delay milliseconds (1000 by default).
+ * Restore background interaction, scrolling, and the previously focused control.
+ * Ignore an old completion timer if another process has since started.
+ */
+function endProcessLoader(delay = 1000) {
+    var loader = document.getElementById('loadingOverlay');
+
+    if (!loader || loader.hidden) {
+        return;
+    }
+
+    var sequence = appProcessLoaderSequence;
+    var wait = typeof delay === 'number' && Number.isFinite(delay) ? Math.max(0, delay) : 1000;
+
+    window.setTimeout(function () {
+        if (sequence !== appProcessLoaderSequence || loader.hidden) {
+            return;
+        }
+
+        var restoreFocus = document.activeElement === loader;
+
+        loader.hidden = true;
+        loader.style.display = 'none';
+        document.body.classList.remove('loading-active');
+        appProcessLoaderInertElements.forEach(function (element) {
+            element.removeAttribute('inert');
+        });
+        appProcessLoaderInertElements = [];
+
+        if (restoreFocus && appProcessLoaderLastFocusedElement
+            && appProcessLoaderLastFocusedElement.isConnected
+            && !appProcessLoaderLastFocusedElement.closest('[inert]')) {
+            appProcessLoaderLastFocusedElement.focus({ preventScroll: true });
+        }
+
+        appProcessLoaderLastFocusedElement = null;
+    }, wait);
+}
 
 function app_module_from_location() {
     var moduleName = window.location.hash.slice(1);
