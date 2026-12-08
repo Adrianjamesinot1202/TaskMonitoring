@@ -1,18 +1,35 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 3) . '/check_session.php';
+require_once dirname(__DIR__, 3) . '/config/connection.php';
+
 header('Content-Type: text/html; charset=utf-8');
 
 date_default_timezone_set('Asia/Manila');
 
-$taskMonitoringTaskID = (int)($_POST['TaskID'] ?? 0);
-$taskMonitoringTitle = trim((string)($_POST['TaskTitle'] ?? 'Untitled task'));
-$taskMonitoringDescription = trim((string)($_POST['TaskDescription'] ?? 'No description was provided.'));
-$taskMonitoringStatus = strtolower(trim((string)($_POST['DisplayStatus'] ?? 'pending')));
-$taskMonitoringDueDateValue = trim((string)($_POST['DueDate'] ?? ''));
-$taskMonitoringCategory = trim((string)($_POST['Category'] ?? 'Uncategorized'));
-$taskMonitoringPriority = ucfirst(strtolower(trim((string)($_POST['Priority'] ?? 'Medium'))));
-$taskMonitoringEstimate = trim((string)($_POST['Estimate'] ?? 'Not set'));
+$conn = null;
+try {
+    $taskMonitoringTaskID = filter_var(sanitize_input($_POST['TaskID'] ?? ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$taskMonitoringTaskID) { throw new UserException('Invalid task ID.'); }
+    $conn = task_monitoring_database_connection();
+    $stmt = $conn->prepare('SELECT title, description, status, due_date, category, priority, estimate_minutes FROM public.dbtasks WHERE id = ? AND user_id = ?');
+    $stmt->execute([$taskMonitoringTaskID, $taskMonitoringUserID]);
+    $task = $stmt->fetch();
+    if (!$task) { throw new UserException('Task not found. Refresh the list and try again.'); }
+} catch (Throwable $e) {
+    http_response_code(404);
+    exception_handler($e, $conn);
+}
+$taskMonitoringTitle = $task['title'];
+$taskMonitoringDescription = $task['description'] === null || $task['description'] === ''
+    ? 'No description was provided.' : $task['description'];
+$taskMonitoringDueDateValue = $task['due_date'];
+$taskMonitoringStatus = $task['status'] === 'COMPLETED' ? 'complete'
+    : ($task['due_date'] < date('Y-m-d') ? 'late' : strtolower($task['status']));
+$taskMonitoringCategory = $task['category'];
+$taskMonitoringPriority = ucfirst(strtolower($task['priority']));
+$taskMonitoringEstimate = (int)$task['estimate_minutes'] > 0 ? $task['estimate_minutes'] . 'm' : 'Not set';
 
 $taskMonitoringAllowedStatuses = ['pending', 'ongoing', 'complete', 'late'];
 
@@ -46,11 +63,11 @@ if ($taskMonitoringDueDateValue !== '') {
 >
     <header class="task-monitoring-modal-header task-monitoring-details-header">
         <div>
-            <span class="task-monitoring-details-status is-<?php echo htmlspecialchars($taskMonitoringStatus, ENT_QUOTES, 'UTF-8'); ?>">
-                <?php echo htmlspecialchars($taskMonitoringStatusLabels[$taskMonitoringStatus], ENT_QUOTES, 'UTF-8'); ?>
+            <span class="task-monitoring-details-status is-<?php echo normalize_html_entities($taskMonitoringStatus); ?>">
+                <?php echo normalize_html_entities($taskMonitoringStatusLabels[$taskMonitoringStatus]); ?>
             </span>
             <h2 id="taskMonitoringDetailsTitle">
-                <?php echo htmlspecialchars($taskMonitoringTitle, ENT_QUOTES, 'UTF-8'); ?>
+                <?php echo normalize_html_entities($taskMonitoringTitle); ?>
             </h2>
             <p>Task #<?php echo $taskMonitoringTaskID; ?></p>
         </div>
@@ -65,27 +82,27 @@ if ($taskMonitoringDueDateValue !== '') {
     <div class="task-monitoring-details-body">
         <section class="task-monitoring-details-description" aria-labelledby="taskMonitoringDetailsDescriptionTitle">
             <h3 id="taskMonitoringDetailsDescriptionTitle">Description</h3>
-            <p><?php echo nl2br(htmlspecialchars($taskMonitoringDescription, ENT_QUOTES, 'UTF-8')); ?></p>
+            <p><?php echo nl2br(normalize_html_entities($taskMonitoringDescription)); ?></p>
         </section>
 
         <div class="task-monitoring-details-grid">
             <article class="task-monitoring-details-item">
                 <span>Due date</span>
-                <strong><?php echo htmlspecialchars($taskMonitoringDueDateLabel, ENT_QUOTES, 'UTF-8'); ?></strong>
+                <strong><?php echo normalize_html_entities($taskMonitoringDueDateLabel); ?></strong>
             </article>
             <article class="task-monitoring-details-item">
                 <span>Priority</span>
-                <strong class="task-monitoring-details-priority is-<?php echo strtolower(htmlspecialchars($taskMonitoringPriority, ENT_QUOTES, 'UTF-8')); ?>">
-                    <?php echo htmlspecialchars($taskMonitoringPriority, ENT_QUOTES, 'UTF-8'); ?>
+                <strong class="task-monitoring-details-priority is-<?php echo strtolower(normalize_html_entities($taskMonitoringPriority)); ?>">
+                    <?php echo normalize_html_entities($taskMonitoringPriority); ?>
                 </strong>
             </article>
             <article class="task-monitoring-details-item">
                 <span>Category</span>
-                <strong><?php echo htmlspecialchars($taskMonitoringCategory, ENT_QUOTES, 'UTF-8'); ?></strong>
+                <strong><?php echo normalize_html_entities($taskMonitoringCategory); ?></strong>
             </article>
             <article class="task-monitoring-details-item">
                 <span>Time estimate</span>
-                <strong><?php echo htmlspecialchars($taskMonitoringEstimate, ENT_QUOTES, 'UTF-8'); ?></strong>
+                <strong><?php echo normalize_html_entities($taskMonitoringEstimate); ?></strong>
             </article>
             <article class="task-monitoring-details-item">
                 <span>Assigned to</span>
@@ -96,7 +113,7 @@ if ($taskMonitoringDueDateValue !== '') {
             </article>
             <article class="task-monitoring-details-item">
                 <span>Current status</span>
-                <strong><?php echo htmlspecialchars($taskMonitoringStatusLabels[$taskMonitoringStatus], ENT_QUOTES, 'UTF-8'); ?></strong>
+                <strong><?php echo normalize_html_entities($taskMonitoringStatusLabels[$taskMonitoringStatus]); ?></strong>
             </article>
         </div>
     </div>

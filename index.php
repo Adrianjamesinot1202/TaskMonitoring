@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'use_strict_mode' => true]);
+if (!isset($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$appCsrfToken = $_SESSION['csrf_token'];
+session_write_close();
+
 date_default_timezone_set('Asia/Manila');
 
 $appToday = new DateTimeImmutable('today');
@@ -10,6 +17,7 @@ $appToday = new DateTimeImmutable('today');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?php echo htmlspecialchars($appCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
     <title>Task Monitoring</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -98,6 +106,7 @@ $appToday = new DateTimeImmutable('today');
             </header>
 
             <form id="taskMonitoringForm" operation="0" recID="">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($appCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                 <div class="task-monitoring-form-body">
                     <div class="task-monitoring-field">
                         <label for="taskMonitoringTitle">Task title <span>*</span></label>
@@ -120,6 +129,7 @@ $appToday = new DateTimeImmutable('today');
                             <select id="taskMonitoringStatus" name="TaskStatus" required>
                                 <option value="PENDING">Pending</option>
                                 <option value="ONGOING">Ongoing</option>
+                                <option value="COMPLETED">Complete</option>
                             </select>
                         </div>
                     </div>
@@ -141,6 +151,7 @@ $appToday = new DateTimeImmutable('today');
                 </div>
 
                 <footer class="task-monitoring-modal-footer">
+                    <button class="task-monitoring-secondary-button" id="btnTaskMonitoringDelete" type="button" hidden>Delete task</button>
                     <button class="task-monitoring-secondary-button" type="button" data-task-modal-close>Cancel</button>
                     <button class="task-monitoring-primary-button" type="submit">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -163,6 +174,15 @@ $appToday = new DateTimeImmutable('today');
             <p>Processing...</p>
         </div>
     </div>
+
+    <dialog class="app-confirm-dialog" id="appConfirmDialog" aria-labelledby="appConfirmTitle" aria-describedby="appConfirmMessage">
+        <h2 id="appConfirmTitle">Confirm action</h2>
+        <p id="appConfirmMessage"></p>
+        <div class="app-confirm-actions">
+            <button class="task-monitoring-secondary-button" type="button" data-app-confirm-cancel>Cancel</button>
+            <button class="task-monitoring-primary-button" id="appConfirmAccept" type="button" data-app-confirm-accept>Confirm</button>
+        </div>
+    </dialog>
 
     <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true">
         <span class="app-toast-mark" id="appToastMark" aria-hidden="true"></span>

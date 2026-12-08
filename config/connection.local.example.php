@@ -11,5 +11,6 @@ return [
     'username' => 'postgres.your-project-reference',
     'password' => 'replace-with-your-database-password',
     'sslmode' => 'require',
+    'task_user_id' => '', // Existing Supabase Auth user UUID for localhost CRUD testing.
 ];
 

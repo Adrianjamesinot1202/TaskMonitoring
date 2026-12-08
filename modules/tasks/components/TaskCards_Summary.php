@@ -1,12 +1,23 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 3) . '/check_session.php';
+require_once dirname(__DIR__, 3) . '/config/connection.php';
+
 header('Content-Type: text/html; charset=utf-8');
 
 date_default_timezone_set('Asia/Manila');
 
 $taskMonitoringToday = new DateTimeImmutable('today');
-$taskMonitoringTasks = [];
+$conn = null;
+try {
+    $conn = task_monitoring_database_connection();
+    $stmt = $conn->prepare('SELECT id AS "TaskID", title AS "TaskTitle", description AS "TaskDescription", status AS "TaskStatus", due_date AS "DueDate", category AS "Category", priority AS "Priority", estimate_minutes FROM public.dbtasks WHERE user_id = ? ORDER BY status, sort_order, id');
+    $stmt->execute([$taskMonitoringUserID]);
+} catch (Throwable $e) {
+    http_response_code(500);
+    exception_handler($e, $conn);
+}
 
 $taskMonitoringColumns = [
     'pending' => [
@@ -40,7 +51,11 @@ $taskMonitoringGroupedTasks = [
 
 $taskMonitoringDueTodayCount = 0;
 
-foreach ($taskMonitoringTasks as $taskMonitoringTask) {
+// Group the fetched rows once because the board renders four separate status columns.
+while ($taskMonitoringTask = $stmt->fetch()) {
+    $taskMonitoringTask['TaskDescription'] = $taskMonitoringTask['TaskDescription'] ?? '';
+    $taskMonitoringTask['Estimate'] = (int)$taskMonitoringTask['estimate_minutes'] > 0
+        ? $taskMonitoringTask['estimate_minutes'] . 'm' : 'Not set';
     $taskMonitoringDueDate = new DateTimeImmutable($taskMonitoringTask['DueDate']);
 
     if ($taskMonitoringTask['TaskStatus'] === 'COMPLETED') {
@@ -80,8 +95,8 @@ $taskMonitoringInitialCardLimit = 3;
                     <span class="task-monitoring-tab-indicator" data-list-tab-indicator aria-hidden="true"></span>
                     <button class="task-monitoring-tab is-active" type="button" data-list-status="all" aria-pressed="true">All tasks</button>
                     <?php foreach ($taskMonitoringColumns as $taskMonitoringStatusKey => $taskMonitoringColumn) { ?>
-                        <button class="task-monitoring-tab" type="button" data-list-status="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>" aria-pressed="false">
-                            <?php echo htmlspecialchars($taskMonitoringColumn['label'], ENT_QUOTES, 'UTF-8'); ?>
+                        <button class="task-monitoring-tab" type="button" data-list-status="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>" aria-pressed="false">
+                            <?php echo normalize_html_entities($taskMonitoringColumn['label']); ?>
                         </button>
                     <?php } ?>
                 </div>
@@ -93,10 +108,10 @@ $taskMonitoringInitialCardLimit = 3;
                         <button
                             class="task-monitoring-tab<?php echo $taskMonitoringStatusKey === 'pending' ? ' is-active' : ''; ?>"
                             type="button"
-                            data-mobile-status="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>"
+                            data-mobile-status="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>"
                         >
-                            <span><?php echo htmlspecialchars($taskMonitoringColumn['label'], ENT_QUOTES, 'UTF-8'); ?></span>
-                            (<span data-mobile-count="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>"><?php echo count($taskMonitoringGroupedTasks[$taskMonitoringStatusKey]); ?></span>)
+                            <span><?php echo normalize_html_entities($taskMonitoringColumn['label']); ?></span>
+                            (<span data-mobile-count="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>"><?php echo count($taskMonitoringGroupedTasks[$taskMonitoringStatusKey]); ?></span>)
                         </button>
                     <?php } ?>
                 </div>
@@ -104,9 +119,9 @@ $taskMonitoringInitialCardLimit = 3;
                 <div class="task-monitoring-board">
                     <?php foreach ($taskMonitoringColumns as $taskMonitoringStatusKey => $taskMonitoringColumn) { ?>
                         <section
-                            class="task-monitoring-column is-<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?><?php echo $taskMonitoringStatusKey === 'pending' ? ' is-mobile-active' : ''; ?>"
-                            data-task-column="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>"
-                            data-empty-message="<?php echo htmlspecialchars($taskMonitoringColumn['empty_message'], ENT_QUOTES, 'UTF-8'); ?>"
+                            class="task-monitoring-column is-<?php echo normalize_html_entities($taskMonitoringStatusKey); ?><?php echo $taskMonitoringStatusKey === 'pending' ? ' is-mobile-active' : ''; ?>"
+                            data-task-column="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>"
+                            data-empty-message="<?php echo normalize_html_entities($taskMonitoringColumn['empty_message']); ?>"
                             aria-labelledby="taskMonitoringColumn<?php echo ucfirst($taskMonitoringStatusKey); ?>"
                         >
                             <header class="task-monitoring-column-header">
@@ -114,21 +129,21 @@ $taskMonitoringInitialCardLimit = 3;
                                     <span class="task-monitoring-status-dot" aria-hidden="true"></span>
                                     <div>
                                         <h3 class="task-monitoring-column-title" id="taskMonitoringColumn<?php echo ucfirst($taskMonitoringStatusKey); ?>">
-                                            <?php echo htmlspecialchars($taskMonitoringColumn['label'], ENT_QUOTES, 'UTF-8'); ?>
+                                            <?php echo normalize_html_entities($taskMonitoringColumn['label']); ?>
                                         </h3>
                                         <p class="task-monitoring-column-description">
-                                            <?php echo htmlspecialchars($taskMonitoringColumn['description'], ENT_QUOTES, 'UTF-8'); ?>
+                                            <?php echo normalize_html_entities($taskMonitoringColumn['description']); ?>
                                         </p>
                                     </div>
                                 </div>
-                                <span class="task-monitoring-column-count" data-column-count="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>">
+                                <span class="task-monitoring-column-count" data-column-count="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>">
                                     <?php echo count($taskMonitoringGroupedTasks[$taskMonitoringStatusKey]); ?>
                                 </span>
                             </header>
 
                             <div
                                 class="task-monitoring-card-list"
-                                data-task-drop-zone="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-task-drop-zone="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>"
                                 data-drop-enabled="<?php echo $taskMonitoringStatusKey === 'late' ? 'false' : 'true'; ?>"
                             >
                                 <?php foreach ($taskMonitoringGroupedTasks[$taskMonitoringStatusKey] as $taskMonitoringTaskIndex => $taskMonitoringTask) { ?>
@@ -153,32 +168,32 @@ $taskMonitoringInitialCardLimit = 3;
                                         draggable="true"
                                         data-task-card
                                         data-task-id="<?php echo (int)$taskMonitoringTask['TaskID']; ?>"
-                                        data-status="<?php echo htmlspecialchars($taskMonitoringTask['DisplayStatus'], ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-stored-status="<?php echo htmlspecialchars($taskMonitoringTask['TaskStatus'], ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-title="<?php echo htmlspecialchars($taskMonitoringTask['TaskTitle'], ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-description="<?php echo htmlspecialchars($taskMonitoringTask['TaskDescription'], ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-due-date="<?php echo htmlspecialchars($taskMonitoringTask['DueDate'], ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-category="<?php echo htmlspecialchars($taskMonitoringTask['Category'], ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-priority="<?php echo htmlspecialchars($taskMonitoringTask['Priority'], ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-estimate="<?php echo htmlspecialchars($taskMonitoringTask['Estimate'], ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-status="<?php echo normalize_html_entities($taskMonitoringTask['DisplayStatus']); ?>"
+                                        data-stored-status="<?php echo normalize_html_entities($taskMonitoringTask['TaskStatus']); ?>"
+                                        data-title="<?php echo normalize_html_entities($taskMonitoringTask['TaskTitle']); ?>"
+                                        data-description="<?php echo normalize_html_entities($taskMonitoringTask['TaskDescription']); ?>"
+                                        data-due-date="<?php echo normalize_html_entities($taskMonitoringTask['DueDate']); ?>"
+                                        data-category="<?php echo normalize_html_entities($taskMonitoringTask['Category']); ?>"
+                                        data-priority="<?php echo normalize_html_entities($taskMonitoringTask['Priority']); ?>"
+                                        data-estimate="<?php echo normalize_html_entities($taskMonitoringTask['Estimate']); ?>"
                                     >
                                         <label class="task-monitoring-list-only task-monitoring-complete-control">
                                             <input
                                                 type="checkbox"
                                                 data-task-complete
-                                                aria-label="<?php echo $taskMonitoringTask['DisplayStatus'] === 'complete' ? 'Completed: ' : 'Mark complete: '; ?><?php echo htmlspecialchars($taskMonitoringTask['TaskTitle'], ENT_QUOTES, 'UTF-8'); ?>"
+                                                aria-label="<?php echo $taskMonitoringTask['DisplayStatus'] === 'complete' ? 'Completed: ' : 'Mark complete: '; ?><?php echo normalize_html_entities($taskMonitoringTask['TaskTitle']); ?>"
                                                 <?php echo $taskMonitoringTask['DisplayStatus'] === 'complete' ? 'checked disabled' : ''; ?>
                                             >
                                         </label>
                                         <div class="task-monitoring-card-top">
                                             <span class="task-monitoring-category">
-                                                <?php echo htmlspecialchars($taskMonitoringTask['Category'], ENT_QUOTES, 'UTF-8'); ?>
+                                                <?php echo normalize_html_entities($taskMonitoringTask['Category']); ?>
                                             </span>
                                             <span class="task-monitoring-card-top-actions">
                                                 <button
                                                     class="task-monitoring-card-icon-button"
                                                     type="button"
-                                                    aria-label="View <?php echo htmlspecialchars($taskMonitoringTask['TaskTitle'], ENT_QUOTES, 'UTF-8'); ?>"
+                                                    aria-label="View <?php echo normalize_html_entities($taskMonitoringTask['TaskTitle']); ?>"
                                                     title="View task"
                                                     data-task-view
                                                 >
@@ -190,7 +205,7 @@ $taskMonitoringInitialCardLimit = 3;
                                                 <button
                                                     class="task-monitoring-card-menu"
                                                     type="button"
-                                                    aria-label="Edit <?php echo htmlspecialchars($taskMonitoringTask['TaskTitle'], ENT_QUOTES, 'UTF-8'); ?>"
+                                                    aria-label="Edit <?php echo normalize_html_entities($taskMonitoringTask['TaskTitle']); ?>"
                                                     title="Edit task"
                                                     data-task-edit
                                                 >
@@ -198,12 +213,12 @@ $taskMonitoringInitialCardLimit = 3;
                                                 </button>
                                             </span>
                                         </div>
-                                        <h3><?php echo htmlspecialchars($taskMonitoringTask['TaskTitle'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                                        <h3><?php echo normalize_html_entities($taskMonitoringTask['TaskTitle']); ?></h3>
                                         <span class="task-monitoring-list-only task-monitoring-list-status" data-list-card-status>
-                                            <?php echo htmlspecialchars($taskMonitoringColumn['label'], ENT_QUOTES, 'UTF-8'); ?>
+                                            <?php echo normalize_html_entities($taskMonitoringColumn['label']); ?>
                                         </span>
                                         <p class="task-monitoring-card-description">
-                                            <?php echo htmlspecialchars($taskMonitoringTask['TaskDescription'], ENT_QUOTES, 'UTF-8'); ?>
+                                            <?php echo normalize_html_entities($taskMonitoringTask['TaskDescription']); ?>
                                         </p>
                                         <div class="task-monitoring-card-meta">
                                             <span class="task-monitoring-meta-item is-due">
@@ -211,17 +226,17 @@ $taskMonitoringInitialCardLimit = 3;
                                                     <rect x="3" y="5" width="18" height="16" rx="2"></rect>
                                                     <path d="M16 3v4M8 3v4M3 10h18"></path>
                                                 </svg>
-                                                <?php echo htmlspecialchars($taskMonitoringDueLabel, ENT_QUOTES, 'UTF-8'); ?>
+                                                <?php echo normalize_html_entities($taskMonitoringDueLabel); ?>
                                             </span>
                                             <span class="task-monitoring-meta-item">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                     <circle cx="12" cy="12" r="9"></circle>
                                                     <path d="M12 7v5l3 2"></path>
                                                 </svg>
-                                                <?php echo htmlspecialchars($taskMonitoringTask['Estimate'], ENT_QUOTES, 'UTF-8'); ?>
+                                                <?php echo normalize_html_entities($taskMonitoringTask['Estimate']); ?>
                                             </span>
-                                            <span class="task-monitoring-priority is-<?php echo strtolower(htmlspecialchars($taskMonitoringTask['Priority'], ENT_QUOTES, 'UTF-8')); ?>">
-                                                <?php echo htmlspecialchars($taskMonitoringTask['Priority'], ENT_QUOTES, 'UTF-8'); ?>
+                                            <span class="task-monitoring-priority is-<?php echo strtolower(normalize_html_entities($taskMonitoringTask['Priority'])); ?>">
+                                                <?php echo normalize_html_entities($taskMonitoringTask['Priority']); ?>
                                             </span>
                                         </div>
                                         <footer class="task-monitoring-card-footer">
@@ -231,16 +246,16 @@ $taskMonitoringInitialCardLimit = 3;
                                             </span>
                                             <span class="task-monitoring-card-actions" data-task-card-actions>
                                                 <?php if ($taskMonitoringTask['DisplayStatus'] === 'complete') { ?>
-                                                    <button class="task-monitoring-card-action" type="button" data-prototype-action="Reopen Task">Reopen</button>
+                                                    <button class="task-monitoring-card-action" type="button" data-task-status="pending">Reopen</button>
                                                 <?php } elseif ($taskMonitoringTask['DisplayStatus'] === 'late') { ?>
                                                     <button class="task-monitoring-card-action" type="button" data-task-edit>Edit due</button>
-                                                    <button class="task-monitoring-card-action" type="button" data-prototype-action="Complete Task">Complete</button>
+                                                    <button class="task-monitoring-card-action" type="button" data-task-status="complete">Complete</button>
                                                 <?php } elseif ($taskMonitoringTask['TaskStatus'] === 'PENDING') { ?>
-                                                    <button class="task-monitoring-card-action" type="button" data-prototype-action="Move to Ongoing">Start</button>
-                                                    <button class="task-monitoring-card-action" type="button" data-prototype-action="Complete Task">Complete</button>
+                                                    <button class="task-monitoring-card-action" type="button" data-task-status="ongoing">Start</button>
+                                                    <button class="task-monitoring-card-action" type="button" data-task-status="complete">Complete</button>
                                                 <?php } else { ?>
-                                                    <button class="task-monitoring-card-action" type="button" data-prototype-action="Move to Pending">Pause</button>
-                                                    <button class="task-monitoring-card-action" type="button" data-prototype-action="Complete Task">Complete</button>
+                                                    <button class="task-monitoring-card-action" type="button" data-task-status="pending">Pause</button>
+                                                    <button class="task-monitoring-card-action" type="button" data-task-status="complete">Complete</button>
                                                 <?php } ?>
                                             </span>
                                         </footer>
@@ -249,7 +264,7 @@ $taskMonitoringInitialCardLimit = 3;
 
                                 <div class="task-monitoring-empty-state<?php echo count($taskMonitoringGroupedTasks[$taskMonitoringStatusKey]) === 0 && $taskMonitoringColumn['empty_message'] !== '' ? ' is-visible' : ''; ?>" data-empty-state>
                                     <?php if ($taskMonitoringColumn['empty_message'] !== '') { ?>
-                                        <p><?php echo htmlspecialchars($taskMonitoringColumn['empty_message'], ENT_QUOTES, 'UTF-8'); ?></p>
+                                        <p><?php echo normalize_html_entities($taskMonitoringColumn['empty_message']); ?></p>
                                     <?php } ?>
                                 </div>
                             </div>
@@ -257,23 +272,23 @@ $taskMonitoringInitialCardLimit = 3;
                             <footer class="task-monitoring-column-footer">
                                 <span class="task-monitoring-result-count">
                                     Showing
-                                    <strong data-visible-card-count="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <strong data-visible-card-count="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>">
                                         <?php echo min($taskMonitoringInitialCardLimit, count($taskMonitoringGroupedTasks[$taskMonitoringStatusKey])); ?>
                                     </strong>
                                     of
-                                    <strong data-total-card-count="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <strong data-total-card-count="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>">
                                         <?php echo count($taskMonitoringGroupedTasks[$taskMonitoringStatusKey]); ?>
                                     </strong>
                                 </span>
                                 <?php if ($taskMonitoringStatusKey === 'complete') { ?>
-                                    <button class="task-monitoring-load-button" type="button" data-prototype-action="Completed history">
+                                    <button class="task-monitoring-load-button" type="button" data-task-load-more="complete">
                                         View history
                                     </button>
                                 <?php } else { ?>
                                     <button
                                         class="task-monitoring-load-button"
                                         type="button"
-                                        data-task-load-more="<?php echo htmlspecialchars($taskMonitoringStatusKey, ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-task-load-more="<?php echo normalize_html_entities($taskMonitoringStatusKey); ?>"
                                         <?php echo count($taskMonitoringGroupedTasks[$taskMonitoringStatusKey]) <= $taskMonitoringInitialCardLimit ? 'hidden' : ''; ?>
                                     >
                                         Load more

@@ -62,9 +62,28 @@ textarea:focus-visible {
     outline-offset: 2px;
 }
 
-body.loading-active {
+body.loading-active,
+body:has(.app-confirm-dialog[open]) {
     overflow: hidden;
 }
+
+.app-confirm-dialog {
+    width: min(420px, calc(100% - 32px));
+    padding: 26px;
+    border: 1px solid var(--task-border);
+    border-radius: 18px;
+    color: var(--task-text);
+    background: var(--task-surface);
+    box-shadow: var(--task-shadow);
+}
+
+.app-confirm-dialog::backdrop { background: rgba(17, 21, 38, 0.55); }
+.app-confirm-dialog h2 { margin: 0 0 10px; font-size: 18px; }
+.app-confirm-dialog p { margin: 0 0 22px; color: var(--task-muted); font-size: 13px; }
+.app-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.app-confirm-dialog.is-danger .task-monitoring-primary-button { background: var(--task-late); }
+#btnTaskMonitoringDelete { margin-right: auto; color: var(--task-late); }
+#btnTaskMonitoringDelete[hidden] { display: none; }
 
 .app-process-loader {
     position: fixed;

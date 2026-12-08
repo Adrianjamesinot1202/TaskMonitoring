@@ -19,6 +19,7 @@ var appModuleLoaderHideTimer = null;
 var appProcessLoaderSequence = 0;
 var appProcessLoaderInertElements = [];
 var appProcessLoaderLastFocusedElement = null;
+var appConfirmCallback = null;
 
 // Shared delegated event binding for module scripts.
 if (typeof window.bindEvent !== 'function') {
@@ -50,6 +51,22 @@ if (typeof window.jQuery === 'function') {
 
     bindEvent('click.appModuleRetry', '[data-module-retry]', function () {
         app_module_load(appModuleRequested, true);
+    });
+
+    bindEvent('click.appConfirmCancel', '[data-app-confirm-cancel]', function () {
+        appConfirmCallback = null;
+        document.getElementById('appConfirmDialog').close();
+    });
+
+    bindEvent('click.appConfirmAccept', '[data-app-confirm-accept]', function () {
+        var callback = appConfirmCallback;
+        appConfirmCallback = null;
+        document.getElementById('appConfirmDialog').close();
+        if (typeof callback === 'function') { callback(); }
+    });
+
+    bindEvent('keydown.appConfirmEscape', '#appConfirmDialog', function (event) {
+        if (event.key === 'Escape') { appConfirmCallback = null; }
     });
 
     $(window).on('popstate.appModuleNavigation hashchange.appModuleNavigation', function () {
@@ -163,6 +180,20 @@ function endProcessLoader(delay = 1000) {
     }, wait);
 }
 
+/** Show a reusable confirmation dialog using title, msg, danger, and onConfirm options. */
+function showConfirm(opts) {
+    var dialog = document.getElementById('appConfirmDialog');
+    if (!dialog) { return; }
+    opts = opts || {};
+    document.getElementById('appConfirmTitle').textContent = opts.title || 'Confirm Action';
+    document.getElementById('appConfirmMessage').textContent = opts.msg || 'Are you sure you want to continue?';
+    document.getElementById('appConfirmAccept').textContent = opts.danger ? 'Delete' : 'Confirm';
+    dialog.classList.toggle('is-danger', Boolean(opts.danger));
+    appConfirmCallback = opts.onConfirm;
+    if (!dialog.open) { dialog.showModal(); }
+    dialog.querySelector('[data-app-confirm-cancel]').focus();
+}
+
 function app_module_from_location() {
     var moduleName = window.location.hash.slice(1);
 
@@ -273,6 +304,9 @@ function app_module_load(moduleName, updateHistory) {
     appModuleComponentRequests = [];
 
     $('#taskMonitoringModal, #taskMonitoringDetailsModal').removeClass('is-open').attr('aria-hidden', 'true');
+    var confirmDialog = document.getElementById('appConfirmDialog');
+    if (confirmDialog && confirmDialog.open) { confirmDialog.close(); }
+    appConfirmCallback = null;
     document.body.style.overflow = '';
 
     appModuleRequest = $.ajax({

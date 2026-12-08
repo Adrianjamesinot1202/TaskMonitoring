@@ -910,6 +910,11 @@ body[data-task-page="tasks"] .task-monitoring-column {
     width: min(100%, 620px);
 }
 
+.task-monitoring-details-container > .app-component-loader {
+    border-radius: 22px;
+    background: var(--task-surface);
+}
+
 .task-monitoring-details-modal {
     width: 100%;
 }

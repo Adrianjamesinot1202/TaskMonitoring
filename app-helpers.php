@@ -67,3 +67,58 @@ function app_json_response(
 
     exit;
 }
+
+/** Carry a safe validation message and optional field errors to the shared handler. */
+class UserException extends RuntimeException
+{
+    public array $fields;
+
+    /** Create a business-rule exception without exposing internal database errors. */
+    public function __construct(string $message, array $fields = [])
+    {
+        parent::__construct($message);
+        $this->fields = $fields;
+    }
+}
+
+/** Trim, strip backslashes, and HTML-escape incoming text or arrays per the coding guide. */
+function sanitize_input(mixed $inp): mixed
+{
+    if (is_array($inp)) {
+        return array_map('sanitize_input', $inp);
+    }
+    return is_string($inp) ? htmlspecialchars(stripslashes(trim($inp)), ENT_QUOTES, 'UTF-8') : $inp;
+}
+
+/** Decode nested entities, then escape for HTML unless raw text is explicitly requested. */
+function normalize_html_entities(mixed $data, bool $raw = false, int $maxLoops = 10): mixed
+{
+    if (is_array($data)) {
+        foreach ($data as $key => $value) {
+            $data[$key] = normalize_html_entities($value, $raw, $maxLoops);
+        }
+        return $data;
+    }
+    if (!is_string($data)) {
+        return $data;
+    }
+    for ($loop = 0; $loop < $maxLoops; $loop++) {
+        $decoded = html_entity_decode($data, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $data) {
+            break;
+        }
+        $data = $decoded;
+    }
+    return $raw ? $data : htmlspecialchars($data, ENT_QUOTES, 'UTF-8');
+}
+
+/** Roll back failed writes, return validation warnings, and log unexpected server errors. */
+function exception_handler(Throwable $error_object, ?PDO $conn = null): void
+{
+    if ($error_object instanceof UserException) {
+        app_json_response(422, 'warning', $error_object->getMessage(), $conn, null, $error_object->fields ?: null);
+    }
+    error_log($error_object->getMessage());
+    http_response_code(500);
+    app_json_response(500, 'error', 'Unable to complete the database request. Please try again.', $conn);
+}
