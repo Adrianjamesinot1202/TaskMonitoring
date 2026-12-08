@@ -9,27 +9,56 @@ header('Content-Type: text/html; charset=utf-8');
 date_default_timezone_set('Asia/Manila');
 
 $conn = null;
+
 try {
-    $taskMonitoringTaskID = filter_var(sanitize_input($_POST['TaskID'] ?? ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (!$taskMonitoringTaskID) { throw new UserException('Invalid task ID.'); }
+    $taskMonitoringTaskID = filter_var(
+        sanitize_input($_POST['TaskID'] ?? ''),
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
+    );
+    if (!$taskMonitoringTaskID) {
+        throw new AppValidationException('Invalid task ID.');
+    }
+
     $conn = task_monitoring_database_connection();
-    $stmt = $conn->prepare('SELECT title, description, status, due_date, category, priority, estimate_minutes FROM public.dbtasks WHERE id = ? AND user_id = ?');
+    $stmt = $conn->prepare("
+        SELECT
+            title,
+            description,
+            status,
+            due_date,
+            category,
+            priority,
+            estimate_minutes
+        FROM public.dbtasks
+        WHERE id = ?
+          AND user_id = ?
+    ");
     $stmt->execute([$taskMonitoringTaskID, $taskMonitoringUserID]);
     $task = $stmt->fetch();
-    if (!$task) { throw new UserException('Task not found. Refresh the list and try again.'); }
+    if (!$task) {
+        throw new AppValidationException('Task not found. Refresh the list and try again.');
+    }
 } catch (Throwable $e) {
     http_response_code(404);
-    exception_handler($e, $conn);
+    app_handle_exception($e, $conn);
 }
+
 $taskMonitoringTitle = $task['title'];
 $taskMonitoringDescription = $task['description'] === null || $task['description'] === ''
-    ? 'No description was provided.' : $task['description'];
+    ? 'No description was provided.'
+    : $task['description'];
 $taskMonitoringDueDateValue = $task['due_date'];
-$taskMonitoringStatus = $task['status'] === 'COMPLETED' ? 'complete'
-    : ($task['due_date'] < date('Y-m-d') ? 'late' : strtolower($task['status']));
+$taskMonitoringStatus = $task['status'] === 'COMPLETED'
+    ? 'complete'
+    : ($task['due_date'] < date('Y-m-d')
+        ? 'late'
+        : strtolower($task['status']));
 $taskMonitoringCategory = $task['category'];
 $taskMonitoringPriority = ucfirst(strtolower($task['priority']));
-$taskMonitoringEstimate = (int)$task['estimate_minutes'] > 0 ? $task['estimate_minutes'] . 'm' : 'Not set';
+$taskMonitoringEstimate = (int)$task['estimate_minutes'] > 0
+    ? $task['estimate_minutes'] . 'm'
+    : 'Not set';
 
 $taskMonitoringAllowedStatuses = ['pending', 'ongoing', 'complete', 'late'];
 
@@ -63,7 +92,9 @@ if ($taskMonitoringDueDateValue !== '') {
 >
     <header class="task-monitoring-modal-header task-monitoring-details-header">
         <div>
-            <span class="task-monitoring-details-status is-<?php echo normalize_html_entities($taskMonitoringStatus); ?>">
+            <span
+                class="task-monitoring-details-status is-<?php echo normalize_html_entities($taskMonitoringStatus); ?>"
+            >
                 <?php echo normalize_html_entities($taskMonitoringStatusLabels[$taskMonitoringStatus]); ?>
             </span>
             <h2 id="taskMonitoringDetailsTitle">
@@ -76,11 +107,16 @@ if ($taskMonitoringDueDateValue !== '') {
             type="button"
             aria-label="Close task details"
             data-task-details-close
-        >×</button>
+        >
+            ×
+        </button>
     </header>
 
     <div class="task-monitoring-details-body">
-        <section class="task-monitoring-details-description" aria-labelledby="taskMonitoringDetailsDescriptionTitle">
+        <section
+            class="task-monitoring-details-description"
+            aria-labelledby="taskMonitoringDetailsDescriptionTitle"
+        >
             <h3 id="taskMonitoringDetailsDescriptionTitle">Description</h3>
             <p><?php echo nl2br(normalize_html_entities($taskMonitoringDescription)); ?></p>
         </section>
@@ -92,7 +128,11 @@ if ($taskMonitoringDueDateValue !== '') {
             </article>
             <article class="task-monitoring-details-item">
                 <span>Priority</span>
-                <strong class="task-monitoring-details-priority is-<?php echo strtolower(normalize_html_entities($taskMonitoringPriority)); ?>">
+                <strong
+                    class="task-monitoring-details-priority is-<?php
+                        echo strtolower(normalize_html_entities($taskMonitoringPriority));
+                    ?>"
+                >
                     <?php echo normalize_html_entities($taskMonitoringPriority); ?>
                 </strong>
             </article>
@@ -113,13 +153,21 @@ if ($taskMonitoringDueDateValue !== '') {
             </article>
             <article class="task-monitoring-details-item">
                 <span>Current status</span>
-                <strong><?php echo normalize_html_entities($taskMonitoringStatusLabels[$taskMonitoringStatus]); ?></strong>
+                <strong><?php
+                    echo normalize_html_entities($taskMonitoringStatusLabels[$taskMonitoringStatus]);
+                ?></strong>
             </article>
         </div>
     </div>
 
     <footer class="task-monitoring-modal-footer">
-        <button class="task-monitoring-secondary-button" type="button" data-task-details-close>Close</button>
+        <button
+            class="task-monitoring-secondary-button"
+            type="button"
+            data-task-details-close
+        >
+            Close
+        </button>
         <button
             class="task-monitoring-primary-button"
             type="button"

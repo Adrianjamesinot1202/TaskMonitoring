@@ -62,11 +62,15 @@ if (typeof window.jQuery === 'function') {
         var callback = appConfirmCallback;
         appConfirmCallback = null;
         document.getElementById('appConfirmDialog').close();
-        if (typeof callback === 'function') { callback(); }
+        if (typeof callback === 'function') {
+            callback();
+        }
     });
 
     bindEvent('keydown.appConfirmEscape', '#appConfirmDialog', function (event) {
-        if (event.key === 'Escape') { appConfirmCallback = null; }
+        if (event.key === 'Escape') {
+            appConfirmCallback = null;
+        }
     });
 
     $(window).on('popstate.appModuleNavigation hashchange.appModuleNavigation', function () {
@@ -183,14 +187,18 @@ function endProcessLoader(delay = 1000) {
 /** Show a reusable confirmation dialog using title, msg, danger, and onConfirm options. */
 function showConfirm(opts) {
     var dialog = document.getElementById('appConfirmDialog');
-    if (!dialog) { return; }
+    if (!dialog) {
+        return;
+    }
     opts = opts || {};
     document.getElementById('appConfirmTitle').textContent = opts.title || 'Confirm Action';
     document.getElementById('appConfirmMessage').textContent = opts.msg || 'Are you sure you want to continue?';
     document.getElementById('appConfirmAccept').textContent = opts.danger ? 'Delete' : 'Confirm';
     dialog.classList.toggle('is-danger', Boolean(opts.danger));
     appConfirmCallback = opts.onConfirm;
-    if (!dialog.open) { dialog.showModal(); }
+    if (!dialog.open) {
+        dialog.showModal();
+    }
     dialog.querySelector('[data-app-confirm-cancel]').focus();
 }
 
@@ -305,7 +313,9 @@ function app_module_load(moduleName, updateHistory) {
 
     $('#taskMonitoringModal, #taskMonitoringDetailsModal').removeClass('is-open').attr('aria-hidden', 'true');
     var confirmDialog = document.getElementById('appConfirmDialog');
-    if (confirmDialog && confirmDialog.open) { confirmDialog.close(); }
+    if (confirmDialog && confirmDialog.open) {
+        confirmDialog.close();
+    }
     appConfirmCallback = null;
     document.body.style.overflow = '';
 

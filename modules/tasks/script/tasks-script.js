@@ -155,7 +155,9 @@ function tasks_confirm(taskID, condition) {
             danger: true,
             title: 'Delete task',
             msg: 'Delete this task permanently?',
-            onConfirm: function () { tasks_delete(taskID); }
+            onConfirm: function () {
+                tasks_delete(taskID);
+            }
         });
     }
 }
@@ -181,7 +183,9 @@ function tasks_summary() {
     var summaryContainer = $('#taskMonitoringSummaryContainer');
     summaryContainer.html(loading('Loading tasks...'));
 
-    return $.post('modules/tasks/components/TaskCards_Summary.php', { csrf_token: $('meta[name="csrf-token"]').attr('content') }, function (html) {
+    return $.post('modules/tasks/components/TaskCards_Summary.php', {
+        csrf_token: $('meta[name="csrf-token"]').attr('content')
+    }, function (html) {
         if (taskMonitoringTabResizeObserver) {
             taskMonitoringTabResizeObserver.disconnect();
         }
@@ -285,7 +289,9 @@ function tasks_open_edit(taskCard) {
     document.getElementById('taskMonitoringDueDate').value = taskCard.getAttribute('data-due-date') || '';
     document.getElementById('taskMonitoringStatus').value = taskCard.getAttribute('data-stored-status') || 'PENDING';
     document.getElementById('taskMonitoringCategory').value = taskCard.getAttribute('data-category') || '';
-    document.getElementById('taskMonitoringPriority').value = (taskCard.getAttribute('data-priority') || 'MEDIUM').toUpperCase();
+    document.getElementById('taskMonitoringPriority').value = (
+        taskCard.getAttribute('data-priority') || 'MEDIUM'
+    ).toUpperCase();
 
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
@@ -296,9 +302,13 @@ function tasks_open_edit(taskCard) {
 /** Save the Add/Edit form through the task action and refresh its server-rendered summary. */
 function tasks_save() {
     var form = document.getElementById('taskMonitoringForm');
-    if (taskMonitoringMutationPending || !form.reportValidity()) { return; }
+    if (taskMonitoringMutationPending || !form.reportValidity()) {
+        return;
+    }
+
     taskMonitoringMutationPending = true;
     startProcessLoader();
+
     $.ajax({
         url: 'modules/tasks/actions/save_task.php',
         type: 'POST',
@@ -317,7 +327,10 @@ function tasks_save() {
 
 /** Delete only after the shared confirmation dialog has been accepted. */
 function tasks_delete(taskID) {
-    if (taskMonitoringMutationPending) { return; }
+    if (taskMonitoringMutationPending) {
+        return;
+    }
+
     taskMonitoringMutationPending = true;
     startProcessLoader();
     $.ajax({
@@ -325,7 +338,10 @@ function tasks_delete(taskID) {
         type: 'POST',
         dataType: 'json',
         timeout: 20000,
-        data: { TaskID: taskID, csrf_token: $('meta[name="csrf-token"]').attr('content') }
+        data: {
+            TaskID: taskID,
+            csrf_token: $('meta[name="csrf-token"]').attr('content')
+        }
     }).done(function (response) {
         handleAjaxResponse(response, function () {
             tasks_close_modal();
@@ -375,6 +391,7 @@ function tasks_change_layout(layout) {
     summary.querySelectorAll('[data-task-card]').forEach(function (card) {
         card.setAttribute('draggable', String(taskMonitoringLayout === 'board'));
     });
+
     tasks_refresh_list();
 }
 
@@ -607,11 +624,18 @@ function tasks_complete_task(checkbox) {
 
 /** Persist a button, checkbox, or drag/drop status change before refreshing the UI. */
 function tasks_move_card(taskCard, targetStatus) {
-    if (!taskCard || taskMonitoringMutationPending || taskCard.getAttribute('data-status') === targetStatus) { return; }
+    if (
+        !taskCard
+        || taskMonitoringMutationPending
+        || taskCard.getAttribute('data-status') === targetStatus
+    ) {
+        return;
+    }
     if (taskCard.getAttribute('data-status') === 'late' && targetStatus !== 'complete') {
         showToast('Late tasks stay in Late until their due date changes.', 'warning');
         return;
     }
+
     var status = targetStatus === 'complete' ? 'COMPLETED' : String(targetStatus).toUpperCase();
     taskMonitoringMutationPending = true;
     startProcessLoader();
@@ -620,7 +644,11 @@ function tasks_move_card(taskCard, targetStatus) {
         type: 'POST',
         dataType: 'json',
         timeout: 20000,
-        data: { TaskID: taskCard.getAttribute('data-task-id'), TaskStatus: status, csrf_token: $('meta[name="csrf-token"]').attr('content') }
+        data: {
+            TaskID: taskCard.getAttribute('data-task-id'),
+            TaskStatus: status,
+            csrf_token: $('meta[name="csrf-token"]').attr('content')
+        }
     }).done(function (response) {
         handleAjaxResponse(response, null, 'update');
     }).fail(handleAjaxError).always(function () {
@@ -634,7 +662,9 @@ function tasks_refresh_counts() {
     document.querySelectorAll('[data-task-column]').forEach(function (taskColumn) {
         var status = taskColumn.getAttribute('data-task-column');
         var visibleCards = taskColumn.querySelectorAll('[data-task-card]:not(.task-monitoring-hidden)').length;
-        var loadedCards = taskColumn.querySelectorAll('[data-task-card]:not(.task-monitoring-hidden):not(.task-monitoring-page-hidden)').length;
+        var loadedCards = taskColumn.querySelectorAll(
+            '[data-task-card]:not(.task-monitoring-hidden):not(.task-monitoring-page-hidden)'
+        ).length;
         var totalCards = taskColumn.querySelectorAll('[data-task-card]').length;
         var emptyState = taskColumn.querySelector('[data-empty-state]');
         var countElement = document.querySelector('[data-column-count="' + status + '"]');
@@ -644,7 +674,10 @@ function tasks_refresh_counts() {
         var loadMoreButton = taskColumn.querySelector('[data-task-load-more="' + status + '"]');
 
         taskColumn.classList.toggle('is-column-empty', totalCards === 0);
-        emptyState.classList.toggle('is-visible', visibleCards === 0 && taskColumn.getAttribute('data-empty-message') !== '');
+        emptyState.classList.toggle(
+            'is-visible',
+            visibleCards === 0 && taskColumn.getAttribute('data-empty-message') !== ''
+        );
         countElement.textContent = visibleCards;
         mobileCountElement.textContent = visibleCards;
 
@@ -657,7 +690,9 @@ function tasks_refresh_counts() {
         }
 
         if (loadMoreButton) {
-            loadMoreButton.hidden = taskColumn.querySelectorAll('[data-task-card].task-monitoring-page-hidden:not(.task-monitoring-hidden)').length === 0;
+            loadMoreButton.hidden = taskColumn.querySelectorAll(
+                '[data-task-card].task-monitoring-page-hidden:not(.task-monitoring-hidden)'
+            ).length === 0;
         }
     });
     tasks_refresh_list();

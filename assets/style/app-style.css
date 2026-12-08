@@ -77,13 +77,33 @@ body:has(.app-confirm-dialog[open]) {
     box-shadow: var(--task-shadow);
 }
 
-.app-confirm-dialog::backdrop { background: rgba(17, 21, 38, 0.55); }
-.app-confirm-dialog h2 { margin: 0 0 10px; font-size: 18px; }
-.app-confirm-dialog p { margin: 0 0 22px; color: var(--task-muted); font-size: 13px; }
-.app-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.app-confirm-dialog.is-danger .task-monitoring-primary-button { background: var(--task-late); }
-#btnTaskMonitoringDelete { margin-right: auto; color: var(--task-late); }
-#btnTaskMonitoringDelete[hidden] { display: none; }
+.app-confirm-dialog::backdrop {
+    background: rgba(17, 21, 38, 0.55);
+}
+.app-confirm-dialog h2 {
+    margin: 0 0 10px;
+    font-size: 18px;
+}
+.app-confirm-dialog p {
+    margin: 0 0 22px;
+    color: var(--task-muted);
+    font-size: 13px;
+}
+.app-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+.app-confirm-dialog.is-danger .task-monitoring-primary-button {
+    background: var(--task-late);
+}
+#btnTaskMonitoringDelete {
+    margin-right: auto;
+    color: var(--task-late);
+}
+#btnTaskMonitoringDelete[hidden] {
+    display: none;
+}
 
 .app-process-loader {
     position: fixed;
@@ -174,12 +194,20 @@ body.is-module-ready #appModuleContent {
 }
 
 @keyframes appModuleSpinner {
-    to { transform: rotate(360deg); }
+    to {
+    transform: rotate(360deg);
+}
 }
 
 @keyframes appModuleEnter {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+    opacity: 0;
+    transform: translateY(4px);
+}
+    to {
+    opacity: 1;
+    transform: translateY(0);
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
