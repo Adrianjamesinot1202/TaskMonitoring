@@ -132,6 +132,21 @@
     transition: color 180ms ease;
 }
 
+/* Keep layout changes brief while the existing list tabs animate their results. */
+[data-task-summary].is-layout-transition {
+    animation: taskMonitoringLayoutEnter 180ms ease-out;
+}
+
+@keyframes taskMonitoringLayoutEnter {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
 [data-task-summary].is-list.is-list-transition .task-monitoring-board,
 [data-task-summary].is-list.is-list-transition .task-monitoring-list-empty {
     animation: taskMonitoringListEnter 180ms ease-out;
@@ -155,6 +170,7 @@
         transition: none;
     }
 
+    [data-task-summary].is-layout-transition,
     [data-task-summary].is-list.is-list-transition .task-monitoring-board,
     [data-task-summary].is-list.is-list-transition .task-monitoring-list-empty {
         animation: none;
@@ -880,34 +896,27 @@ body[data-task-page="tasks"] .task-monitoring-column {
     font-size: 11px;
 }
 
-.task-monitoring-modal-backdrop {
-    position: fixed;
-    z-index: 1000;
-    inset: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(17, 21, 38, 0.55);
-    backdrop-filter: blur(5px);
+.task-monitoring-task-modal {
+    --bs-modal-width: 540px;
+    --bs-modal-margin: 20px;
 }
 
-.task-monitoring-modal-backdrop.is-open {
-    display: flex;
+.task-monitoring-details-wrapper {
+    --bs-modal-width: 620px;
 }
 
 .task-monitoring-modal {
-    width: min(100%, 540px);
+    width: 100%;
     max-height: calc(100vh - 40px);
     overflow-y: auto;
+    border: 0;
     border-radius: 22px;
     background: #ffffff;
     box-shadow: 0 28px 80px rgba(17, 21, 38, 0.3);
-    animation: taskMonitoringModalIn 180ms ease-out;
 }
 
 .task-monitoring-details-container {
-    width: min(100%, 620px);
+    width: 100%;
 }
 
 .task-monitoring-details-container > .app-component-loader {
@@ -1078,18 +1087,6 @@ body[data-task-page="tasks"] .task-monitoring-column {
 @keyframes task-monitoring-spin {
     to {
         transform: rotate(360deg);
-    }
-}
-
-@keyframes taskMonitoringModalIn {
-    from {
-        opacity: 0;
-        transform: translateY(14px) scale(0.98);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
     }
 }
 
@@ -1318,9 +1315,14 @@ body[data-task-page="tasks"] .task-monitoring-column {
 }
 
 @media (max-width: 430px) {
-    .task-monitoring-modal-backdrop {
+    .task-monitoring-task-modal {
+        --bs-modal-margin: 0px;
+    }
+
+    .task-monitoring-task-modal .modal-dialog {
         align-items: flex-end;
-        padding: 0;
+        min-height: 100%;
+        margin: 0;
     }
 
     .task-monitoring-modal {

@@ -13,9 +13,11 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap">
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap/bootstrap-modal.min.css">
     <link rel="stylesheet" href="../../assets/style/app-style.css?v=<?php echo $authAssetVersion; ?>">
     <link rel="stylesheet" href="style/auth-style.css?v=<?php echo $authAssetVersion; ?>">
     <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script defer src="../../assets/vendor/bootstrap/bootstrap.min.js"></script>
     <script defer src="../../assets/script/app-script.js?v=<?php echo $authAssetVersion; ?>"></script>
     <script defer src="../../assets/script/notifications-script.js?v=<?php echo $authAssetVersion; ?>"></script>
     <script defer src="script/auth-script.js?v=<?php echo $authAssetVersion; ?>"></script>
@@ -56,6 +58,33 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
             <p>Processing...</p>
         </div>
     </div>
+    <div
+        class="modal fade app-shared-modal"
+        id="appMessageDialog"
+        tabindex="-1"
+        aria-hidden="true"
+        aria-labelledby="appMessageTitle"
+        aria-describedby="appMessageText"
+        data-bs-backdrop="static"
+        data-bs-keyboard="false"
+    >
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content app-message-dialog">
+                <h2 id="appMessageTitle">Check your input</h2>
+                <p id="appMessageText"></p>
+                <div class="app-message-actions">
+                    <button
+                        class="task-monitoring-primary-button"
+                        type="button"
+                        data-app-message-close
+                    >
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true">
         <span class="app-toast-mark" id="appToastMark" aria-hidden="true"></span>
         <p id="appToastMessage"></p>

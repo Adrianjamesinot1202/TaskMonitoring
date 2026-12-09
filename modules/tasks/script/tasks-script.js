@@ -32,31 +32,20 @@ bindEvent('change.taskMonitoringComplete', '[data-task-complete]', function () {
 });
 
 bindEvent('click.taskMonitoringClose', '[data-task-modal-close]', function () {
-    tasks_close_modal();
-});
-
-bindEvent('click.taskMonitoringBackdrop', '#taskMonitoringModal', function (event) {
-    if (event.target.id === 'taskMonitoringModal') {
-        tasks_close_modal();
-    }
+    tasks_confirm(null, 'discard');
 });
 
 bindEvent('click.taskMonitoringDetailsClose', '[data-task-details-close]', function () {
     tasks_close_details();
 });
 
-bindEvent('click.taskMonitoringDetailsBackdrop', '#taskMonitoringDetailsModal', function (event) {
-    if (event.target.id === 'taskMonitoringDetailsModal') {
-        tasks_close_details();
-    }
-});
-
 bindEvent('click.taskMonitoringDetailsEdit', '[data-task-details-edit]', function () {
     var taskID = this.getAttribute('data-task-details-edit');
     var taskCard = document.querySelector('[data-task-card][data-task-id="' + taskID + '"]');
 
-    tasks_close_details();
-    tasks_open_edit(taskCard);
+    tasks_close_details().then(function () {
+        tasks_open_edit(taskCard);
+    });
 });
 
 bindEvent('submit.taskMonitoringForm', '#taskMonitoringForm', function () {
@@ -124,32 +113,42 @@ bindEvent('drop.taskMonitoringColumn', '[data-task-drop-zone]', function (event)
 // SHARED FUNCTIONS
 //===================================================================================================
 
+/** Close the task form after a successful action or an explicitly confirmed discard. */
 function tasks_close_modal() {
     var modal = document.getElementById('taskMonitoringModal');
+    var returnFocus = taskMonitoringLastFocusedElement;
 
-    modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+    return app_modal_hide(modal).then(function () {
+        if (!returnFocus || !returnFocus.isConnected) {
+            return;
+        }
 
-    if (taskMonitoringLastFocusedElement) {
-        taskMonitoringLastFocusedElement.focus();
-    }
+        if (!document.getElementById('loadingOverlay').hidden) {
+            appProcessLoaderLastFocusedElement = returnFocus;
+        } else if (!returnFocus.closest('[inert], .modal:not(.show)')) {
+            returnFocus.focus({ preventScroll: true });
+        }
+    });
 }
 
+/** Close the read-only task details through its controls or after a failed details request. */
 function tasks_close_details() {
     var modal = document.getElementById('taskMonitoringDetailsModal');
+    var returnFocus = taskMonitoringLastFocusedElement;
 
-    modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-
-    if (taskMonitoringLastFocusedElement) {
-        taskMonitoringLastFocusedElement.focus();
-    }
+    return app_modal_hide(modal).then(function () {
+        if (returnFocus && returnFocus.isConnected && !returnFocus.closest('[inert], .modal:not(.show)')) {
+            returnFocus.focus({ preventScroll: true });
+        }
+    });
 }
 
 /** Keep task-specific confirmation text outside the shared showConfirm() helper. */
 function tasks_confirm(taskID, condition) {
+    if (taskMonitoringMutationPending) {
+        return;
+    }
+
     if (condition === 'delete') {
         showConfirm({
             danger: true,
@@ -157,6 +156,21 @@ function tasks_confirm(taskID, condition) {
             msg: 'Delete this task permanently?',
             onConfirm: function () {
                 tasks_delete(taskID);
+            }
+        });
+    }
+
+    if (condition === 'discard') {
+        showConfirm({
+            danger: true,
+            title: 'Discard changes?',
+            msg: 'Your changes will not be saved. Do you want to discard them?',
+            confirmText: 'Discard',
+            cancelText: 'Keep editing',
+            restoreOnConfirm: false,
+            onConfirm: function () {
+                document.getElementById('taskMonitoringForm').reset();
+                tasks_close_modal();
             }
         });
     }
@@ -225,8 +239,11 @@ function tasks_view(taskCard) {
 
     taskMonitoringLastFocusedElement = document.activeElement;
     detailsContainer.html(loading('Loading task details...'));
-    modal.addClass('is-open').attr('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    app_modal_show(modal[0]).then(function () {
+        if (appModalRequested === modal[0]) {
+            detailsContainer.find('[data-task-details-close]').first().trigger('focus');
+        }
+    });
 
     $.post('modules/tasks/components/TaskCards_Details.php', {
         TaskID: taskCard.getAttribute('data-task-id'),
@@ -236,16 +253,16 @@ function tasks_view(taskCard) {
 
         var closeButton = detailsContainer.find('[data-task-details-close]').first();
 
-        if (closeButton.length) {
+        if (closeButton.length && appModalRequested === modal[0]) {
             closeButton.trigger('focus');
         }
     }).fail(function (xhr, status, error) {
+        tasks_close_details();
+        detailsContainer.empty();
+
         if (typeof window.handleAjaxError === 'function') {
             window.handleAjaxError(xhr, status, error);
         }
-
-        tasks_close_details();
-        detailsContainer.empty();
     });
 }
 
@@ -264,10 +281,11 @@ function tasks_open_add() {
     dueDateInput.value = dueDateInput.defaultValue;
     document.getElementById('taskMonitoringPriority').value = 'MEDIUM';
 
-    modal.classList.add('is-open');
-    modal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-    document.getElementById('taskMonitoringTitle').focus();
+    app_modal_show(modal).then(function () {
+        if (appModalRequested === modal) {
+            document.getElementById('taskMonitoringTitle').focus();
+        }
+    });
 }
 
 function tasks_open_edit(taskCard) {
@@ -293,10 +311,11 @@ function tasks_open_edit(taskCard) {
         taskCard.getAttribute('data-priority') || 'MEDIUM'
     ).toUpperCase();
 
-    modal.classList.add('is-open');
-    modal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-    document.getElementById('taskMonitoringTitle').focus();
+    app_modal_show(modal).then(function () {
+        if (appModalRequested === modal) {
+            document.getElementById('taskMonitoringTitle').focus();
+        }
+    });
 }
 
 /** Save the Add/Edit form through the task action and refresh its server-rendered summary. */
@@ -371,10 +390,13 @@ function tasks_filter(searchValue) {
     tasks_refresh_counts();
 }
 
+/** Switch the loaded tasks between Board and List, fading only when the view changes. */
 function tasks_change_layout(layout) {
     var summary = document.querySelector('[data-task-summary]');
+    var nextLayout = layout === 'list' ? 'list' : 'board';
+    var layoutChanged = taskMonitoringLayout !== nextLayout;
 
-    taskMonitoringLayout = layout === 'list' ? 'list' : 'board';
+    taskMonitoringLayout = nextLayout;
 
     document.querySelectorAll('[data-task-layout]').forEach(function (button) {
         var isActive = button.getAttribute('data-task-layout') === taskMonitoringLayout;
@@ -387,12 +409,22 @@ function tasks_change_layout(layout) {
         return;
     }
 
+    if (layoutChanged) {
+        summary.classList.remove('is-layout-transition', 'is-list-transition');
+    }
+
     summary.classList.toggle('is-list', taskMonitoringLayout === 'list');
     summary.querySelectorAll('[data-task-card]').forEach(function (card) {
         card.setAttribute('draggable', String(taskMonitoringLayout === 'board'));
     });
 
     tasks_refresh_list();
+
+    if (layoutChanged) {
+        // Restart the fade so rapid view changes respond to the latest click.
+        void summary.offsetWidth;
+        summary.classList.add('is-layout-transition');
+    }
 }
 
 function tasks_refresh_list() {
@@ -461,6 +493,7 @@ function tasks_refresh_list() {
     tasks_position_list_indicator();
 }
 
+/** Filter the loaded list and animate its results while the tab indicator slides. */
 function tasks_change_list_status(status) {
     var summary = document.querySelector('[data-task-summary]');
 
@@ -472,7 +505,7 @@ function tasks_change_list_status(status) {
     taskMonitoringListPage = 1;
     tasks_refresh_list();
 
-    summary.classList.remove('is-list-transition');
+    summary.classList.remove('is-layout-transition', 'is-list-transition');
     void summary.offsetWidth;
     summary.classList.add('is-list-transition');
 }

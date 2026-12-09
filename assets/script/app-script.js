@@ -19,7 +19,10 @@ var appModuleLoaderHideTimer = null;
 var appProcessLoaderSequence = 0;
 var appProcessLoaderInertElements = [];
 var appProcessLoaderLastFocusedElement = null;
-var appConfirmCallback = null;
+var appModalQueue = Promise.resolve();
+var appModalRequested = null;
+var appModalSequence = 0;
+var appConfirmContext = null;
 
 // Shared delegated event binding for module scripts.
 if (typeof window.bindEvent !== 'function') {
@@ -54,23 +57,11 @@ if (typeof window.jQuery === 'function') {
     });
 
     bindEvent('click.appConfirmCancel', '[data-app-confirm-cancel]', function () {
-        appConfirmCallback = null;
-        document.getElementById('appConfirmDialog').close();
+        app_confirm_close(false);
     });
 
     bindEvent('click.appConfirmAccept', '[data-app-confirm-accept]', function () {
-        var callback = appConfirmCallback;
-        appConfirmCallback = null;
-        document.getElementById('appConfirmDialog').close();
-        if (typeof callback === 'function') {
-            callback();
-        }
-    });
-
-    bindEvent('keydown.appConfirmEscape', '#appConfirmDialog', function (event) {
-        if (event.key === 'Escape') {
-            appConfirmCallback = null;
-        }
+        app_confirm_close(true);
     });
 
     $(window).on('popstate.appModuleNavigation hashchange.appModuleNavigation', function () {
@@ -91,6 +82,105 @@ if (typeof window.jQuery === 'function') {
 //===================================================================================================
 // SHARED FUNCTIONS
 //===================================================================================================
+
+/** Wait for Bootstrap's transition to finish before another modal uses its backdrop or focus trap. */
+function app_modal_transition(modal, visible) {
+    if (!modal || modal.classList.contains('show') === visible) {
+        return Promise.resolve();
+    }
+
+    return new Promise(function (resolve) {
+        $(modal).one(visible ? 'shown.bs.modal' : 'hidden.bs.modal', function () {
+            resolve();
+        });
+
+        var instance = bootstrap.Modal.getOrCreateInstance(modal);
+
+        if (visible) {
+            instance.show();
+        } else {
+            instance.hide();
+        }
+    });
+}
+
+/** Show one Bootstrap modal at a time, retaining the hidden form's existing DOM and values. */
+function app_modal_show(modal) {
+    var sequence = appModalSequence;
+    appModalRequested = modal;
+
+    appModalQueue = appModalQueue.then(function () {
+        if (sequence !== appModalSequence || appModalRequested !== modal) {
+            return;
+        }
+
+        var current = document.querySelector('.modal.show');
+
+        if (current === modal) {
+            return;
+        }
+
+        return app_modal_transition(current, false).then(function () {
+            if (sequence === appModalSequence && appModalRequested === modal) {
+                return app_modal_transition(modal, true);
+            }
+        });
+    });
+
+    return appModalQueue;
+}
+
+/** Hide a Bootstrap modal after any pending show/hide transition has completed. */
+function app_modal_hide(modal) {
+    var sequence = appModalSequence;
+
+    if (appModalRequested === modal) {
+        appModalRequested = null;
+    }
+
+    appModalQueue = appModalQueue.then(function () {
+        if (sequence === appModalSequence) {
+            return app_modal_transition(modal, false);
+        }
+    });
+
+    return appModalQueue;
+}
+
+/** Close a confirmation, optionally restore its form, then run the accepted action once. */
+function app_confirm_close(accepted) {
+    var context = appConfirmContext;
+    appConfirmContext = null;
+
+    if (!context) {
+        return;
+    }
+
+    app_modal_hide(document.getElementById('appConfirmDialog')).then(function () {
+        if (context.sequence !== appModalSequence) {
+            return;
+        }
+
+        var restore = context.parent && (!accepted || context.restoreOnConfirm)
+            ? app_modal_show(context.parent)
+            : Promise.resolve();
+
+        restore.then(function () {
+            if (context.sequence !== appModalSequence) {
+                return;
+            }
+
+            if (context.focus && context.focus.isConnected
+                && !context.focus.closest('[inert], .modal:not(.show)')) {
+                context.focus.focus({ preventScroll: true });
+            }
+
+            if (accepted && typeof context.callback === 'function') {
+                context.callback();
+            }
+        });
+    });
+}
 
 /**
  * Return spinner HTML for a component waiting for an AJAX response.
@@ -131,7 +221,8 @@ function startProcessLoader() {
     }
 
     Array.prototype.forEach.call(document.body.children, function (element) {
-        if (element !== loader && element.id !== 'appToast' && !element.hasAttribute('inert')
+        if (element !== loader && element.id !== 'appToast' && element.id !== 'appMessageDialog'
+            && !element.hasAttribute('inert')
             && !/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(element.tagName)) {
             element.setAttribute('inert', '');
             appProcessLoaderInertElements.push(element);
@@ -164,7 +255,7 @@ function endProcessLoader(delay = 1000) {
             return;
         }
 
-        var restoreFocus = document.activeElement === loader;
+        var restoreFocus = document.activeElement === loader || document.activeElement === document.body;
 
         loader.hidden = true;
         loader.style.display = 'none';
@@ -176,7 +267,7 @@ function endProcessLoader(delay = 1000) {
 
         if (restoreFocus && appProcessLoaderLastFocusedElement
             && appProcessLoaderLastFocusedElement.isConnected
-            && !appProcessLoaderLastFocusedElement.closest('[inert]')) {
+            && !appProcessLoaderLastFocusedElement.closest('[inert], .modal:not(.show)')) {
             appProcessLoaderLastFocusedElement.focus({ preventScroll: true });
         }
 
@@ -184,22 +275,35 @@ function endProcessLoader(delay = 1000) {
     }, wait);
 }
 
-/** Show a reusable confirmation dialog using title, msg, danger, and onConfirm options. */
+/** Show a reusable confirmation with optional button labels and a callback for acceptance. */
 function showConfirm(opts) {
     var dialog = document.getElementById('appConfirmDialog');
     if (!dialog) {
         return;
     }
     opts = opts || {};
+
+    if (appModalRequested !== dialog || !appConfirmContext) {
+        appConfirmContext = {
+            parent: appModalRequested,
+            focus: document.activeElement,
+            sequence: appModalSequence
+        };
+    }
+
     document.getElementById('appConfirmTitle').textContent = opts.title || 'Confirm Action';
     document.getElementById('appConfirmMessage').textContent = opts.msg || 'Are you sure you want to continue?';
-    document.getElementById('appConfirmAccept').textContent = opts.danger ? 'Delete' : 'Confirm';
+    document.getElementById('appConfirmAccept').textContent = opts.confirmText || (opts.danger ? 'Delete' : 'Confirm');
+    dialog.querySelector('[data-app-confirm-cancel]').textContent = opts.cancelText || 'Cancel';
     dialog.classList.toggle('is-danger', Boolean(opts.danger));
-    appConfirmCallback = opts.onConfirm;
-    if (!dialog.open) {
-        dialog.showModal();
-    }
-    dialog.querySelector('[data-app-confirm-cancel]').focus();
+    appConfirmContext.callback = opts.onConfirm;
+    appConfirmContext.restoreOnConfirm = opts.restoreOnConfirm !== false;
+
+    app_modal_show(dialog).then(function () {
+        if (appModalRequested === dialog) {
+            dialog.querySelector('[data-app-confirm-cancel]').focus();
+        }
+    });
 }
 
 function app_module_from_location() {
@@ -311,13 +415,15 @@ function app_module_load(moduleName, updateHistory) {
     });
     appModuleComponentRequests = [];
 
-    $('#taskMonitoringModal, #taskMonitoringDetailsModal').removeClass('is-open').attr('aria-hidden', 'true');
-    var confirmDialog = document.getElementById('appConfirmDialog');
-    if (confirmDialog && confirmDialog.open) {
-        confirmDialog.close();
+    appModalSequence++;
+    appConfirmContext = null;
+    if (typeof window.closeMessage === 'function') {
+        window.closeMessage(false);
     }
-    appConfirmCallback = null;
-    document.body.style.overflow = '';
+    appModalRequested = null;
+    appModalQueue = appModalQueue.then(function () {
+        return app_modal_transition(document.querySelector('.modal.show'), false);
+    });
 
     appModuleRequest = $.ajax({
         url: appModuleFiles[moduleName],

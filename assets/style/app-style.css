@@ -62,13 +62,18 @@ textarea:focus-visible {
     outline-offset: 2px;
 }
 
-body.loading-active,
-body:has(.app-confirm-dialog[open]) {
+body.loading-active {
     overflow: hidden;
 }
 
-.app-confirm-dialog {
-    width: min(420px, calc(100% - 32px));
+.app-shared-modal {
+    --bs-modal-width: 420px;
+    --bs-modal-margin: 16px;
+}
+
+.app-confirm-dialog,
+.app-message-dialog {
+    width: 100%;
     padding: 26px;
     border: 1px solid var(--task-border);
     border-radius: 18px;
@@ -77,25 +82,43 @@ body:has(.app-confirm-dialog[open]) {
     box-shadow: var(--task-shadow);
 }
 
-.app-confirm-dialog::backdrop {
-    background: rgba(17, 21, 38, 0.55);
+.modal-backdrop {
+    --bs-backdrop-bg: #111526;
+    --bs-backdrop-opacity: 0.55;
+    backdrop-filter: blur(5px);
 }
-.app-confirm-dialog h2 {
+.app-confirm-dialog h2,
+.app-message-dialog h2 {
     margin: 0 0 10px;
     font-size: 18px;
 }
-.app-confirm-dialog p {
+.app-confirm-dialog p,
+.app-message-dialog p {
     margin: 0 0 22px;
     color: var(--task-muted);
     font-size: 13px;
 }
-.app-confirm-actions {
+.app-confirm-actions,
+.app-message-actions {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
 }
-.app-confirm-dialog.is-danger .task-monitoring-primary-button {
+#appConfirmDialog.is-danger .task-monitoring-primary-button {
     background: var(--task-late);
+}
+
+.app-message-dialog {
+    border-top: 4px solid var(--task-pending);
+}
+
+#appMessageDialog[data-message-type="error"] .app-message-dialog {
+    border-top-color: var(--task-late);
+}
+
+.app-message-dialog p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 #btnTaskMonitoringDelete {
     margin-right: auto;
@@ -108,7 +131,7 @@ body:has(.app-confirm-dialog[open]) {
 .app-process-loader {
     position: fixed;
     inset: 0;
-    z-index: 1050;
+    z-index: 1080;
     display: flex;
     align-items: center;
     justify-content: center;

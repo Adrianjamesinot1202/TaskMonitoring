@@ -84,10 +84,7 @@ if ($taskMonitoringDueDateValue !== '') {
 }
 ?>
 <section
-    class="task-monitoring-modal task-monitoring-details-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="taskMonitoringDetailsTitle"
+    class="modal-content task-monitoring-modal task-monitoring-details-modal"
     data-task-details-dialog
 >
     <header class="task-monitoring-modal-header task-monitoring-details-header">

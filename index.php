@@ -22,6 +22,7 @@ $appToday = new DateTimeImmutable('today');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap">
+    <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap-modal.min.css">
     <link rel="stylesheet" href="assets/style/app-style.css?v=<?php echo filemtime(__DIR__ . '/assets/style/app-style.css'); ?>">
     <link rel="stylesheet" href="modules/tasks/style/tasks-style.css?v=<?php echo filemtime(__DIR__ . '/modules/tasks/style/tasks-style.css'); ?>">
     <link rel="stylesheet" href="modules/dashboard/style/dashboard-style.css?v=<?php echo filemtime(__DIR__ . '/modules/dashboard/style/dashboard-style.css'); ?>">
@@ -95,77 +96,97 @@ $appToday = new DateTimeImmutable('today');
         </main>
     </div>
 
-    <div class="task-monitoring-modal-backdrop" id="taskMonitoringModal" aria-hidden="true">
-        <section class="task-monitoring-modal" role="dialog" aria-modal="true" aria-labelledby="taskMonitoringModalTitle">
-            <header class="task-monitoring-modal-header">
-                <div>
-                    <h2 id="taskMonitoringModalTitle">Add a new task</h2>
-                    <p>Keep it clear and give it a realistic due date.</p>
-                </div>
-                <button class="task-monitoring-modal-close" type="button" aria-label="Close modal" data-task-modal-close>×</button>
-            </header>
+    <div
+        class="modal fade task-monitoring-task-modal"
+        id="taskMonitoringModal"
+        tabindex="-1"
+        aria-hidden="true"
+        aria-labelledby="taskMonitoringModalTitle"
+        data-bs-backdrop="static"
+        data-bs-keyboard="false"
+    >
+        <div class="modal-dialog modal-dialog-centered">
+            <section class="modal-content task-monitoring-modal">
+                <header class="task-monitoring-modal-header">
+                    <div>
+                        <h2 id="taskMonitoringModalTitle">Add a new task</h2>
+                        <p>Keep it clear and give it a realistic due date.</p>
+                    </div>
+                    <button class="task-monitoring-modal-close" type="button" aria-label="Close modal" data-task-modal-close>×</button>
+                </header>
 
-            <form id="taskMonitoringForm" operation="0" recID="">
-                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($appCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                <div class="task-monitoring-form-body">
-                    <div class="task-monitoring-field">
-                        <label for="taskMonitoringTitle">Task title <span>*</span></label>
-                        <input id="taskMonitoringTitle" name="TaskTitle" type="text" maxlength="150" placeholder="What needs to be done?" required>
+                <form id="taskMonitoringForm" operation="0" recID="" autocomplete="off">
+                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($appCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                    <div class="task-monitoring-form-body">
+                        <div class="task-monitoring-field">
+                            <label for="taskMonitoringTitle">Task title <span>*</span></label>
+                            <input id="taskMonitoringTitle" name="TaskTitle" type="text" maxlength="150" placeholder="What needs to be done?" autocomplete="off" required>
+                        </div>
+
+                        <div class="task-monitoring-field">
+                            <label for="taskMonitoringDescription">Description</label>
+                            <textarea id="taskMonitoringDescription" name="TaskDescription" maxlength="1000" placeholder="Add useful context or a short checklist..."></textarea>
+                            <p class="task-monitoring-field-hint">Optional. Keep the details short enough to scan from the board.</p>
+                        </div>
+
+                        <div class="task-monitoring-form-row">
+                            <div class="task-monitoring-field">
+                                <label for="taskMonitoringDueDate">Due date <span>*</span></label>
+                                <input id="taskMonitoringDueDate" name="DueDate" type="date" value="<?php echo $appToday->format('Y-m-d'); ?>" required>
+                            </div>
+                            <div class="task-monitoring-field">
+                                <label for="taskMonitoringStatus">Status <span>*</span></label>
+                                <select id="taskMonitoringStatus" name="TaskStatus" required>
+                                    <option value="PENDING">Pending</option>
+                                    <option value="ONGOING">Ongoing</option>
+                                    <option value="COMPLETED">Complete</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="task-monitoring-form-row">
+                            <div class="task-monitoring-field">
+                                <label for="taskMonitoringCategory">Category</label>
+                                <input id="taskMonitoringCategory" name="Category" type="text" maxlength="60" placeholder="Example: Office" autocomplete="off">
+                            </div>
+                            <div class="task-monitoring-field">
+                                <label for="taskMonitoringPriority">Priority</label>
+                                <select id="taskMonitoringPriority" name="Priority">
+                                    <option value="LOW">Low</option>
+                                    <option value="MEDIUM" selected>Medium</option>
+                                    <option value="HIGH">High</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="task-monitoring-field">
-                        <label for="taskMonitoringDescription">Description</label>
-                        <textarea id="taskMonitoringDescription" name="TaskDescription" maxlength="1000" placeholder="Add useful context or a short checklist..."></textarea>
-                        <p class="task-monitoring-field-hint">Optional. Keep the details short enough to scan from the board.</p>
-                    </div>
-
-                    <div class="task-monitoring-form-row">
-                        <div class="task-monitoring-field">
-                            <label for="taskMonitoringDueDate">Due date <span>*</span></label>
-                            <input id="taskMonitoringDueDate" name="DueDate" type="date" value="<?php echo $appToday->format('Y-m-d'); ?>" required>
-                        </div>
-                        <div class="task-monitoring-field">
-                            <label for="taskMonitoringStatus">Status <span>*</span></label>
-                            <select id="taskMonitoringStatus" name="TaskStatus" required>
-                                <option value="PENDING">Pending</option>
-                                <option value="ONGOING">Ongoing</option>
-                                <option value="COMPLETED">Complete</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="task-monitoring-form-row">
-                        <div class="task-monitoring-field">
-                            <label for="taskMonitoringCategory">Category</label>
-                            <input id="taskMonitoringCategory" name="Category" type="text" maxlength="60" placeholder="Example: Office">
-                        </div>
-                        <div class="task-monitoring-field">
-                            <label for="taskMonitoringPriority">Priority</label>
-                            <select id="taskMonitoringPriority" name="Priority">
-                                <option value="LOW">Low</option>
-                                <option value="MEDIUM" selected>Medium</option>
-                                <option value="HIGH">High</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <footer class="task-monitoring-modal-footer">
-                    <button class="task-monitoring-secondary-button" id="btnTaskMonitoringDelete" type="button" hidden>Delete task</button>
-                    <button class="task-monitoring-secondary-button" type="button" data-task-modal-close>Cancel</button>
-                    <button class="task-monitoring-primary-button" type="submit">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M20 6L9 17l-5-5"></path>
-                        </svg>
-                        <span id="taskMonitoringSubmitText">Save Task</span>
-                    </button>
-                </footer>
-            </form>
-        </section>
+                    <footer class="task-monitoring-modal-footer">
+                        <button class="task-monitoring-secondary-button" id="btnTaskMonitoringDelete" type="button" hidden>Delete task</button>
+                        <button class="task-monitoring-secondary-button" type="button" data-task-modal-close>Cancel</button>
+                        <button class="task-monitoring-primary-button" type="submit">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 6L9 17l-5-5"></path>
+                            </svg>
+                            <span id="taskMonitoringSubmitText">Save Task</span>
+                        </button>
+                    </footer>
+                </form>
+            </section>
+        </div>
     </div>
 
-    <div class="task-monitoring-modal-backdrop" id="taskMonitoringDetailsModal" aria-hidden="true">
-        <div class="task-monitoring-details-container" id="taskMonitoringDetailsContainer"></div>
+    <div
+        class="modal fade task-monitoring-task-modal task-monitoring-details-wrapper"
+        id="taskMonitoringDetailsModal"
+        tabindex="-1"
+        aria-hidden="true"
+        aria-labelledby="taskMonitoringDetailsTitle"
+        data-bs-backdrop="static"
+        data-bs-keyboard="false"
+    >
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="task-monitoring-details-container" id="taskMonitoringDetailsContainer"></div>
+        </div>
     </div>
 
     <div class="app-process-loader" id="loadingOverlay" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
@@ -175,14 +196,54 @@ $appToday = new DateTimeImmutable('today');
         </div>
     </div>
 
-    <dialog class="app-confirm-dialog" id="appConfirmDialog" aria-labelledby="appConfirmTitle" aria-describedby="appConfirmMessage">
-        <h2 id="appConfirmTitle">Confirm action</h2>
-        <p id="appConfirmMessage"></p>
-        <div class="app-confirm-actions">
-            <button class="task-monitoring-secondary-button" type="button" data-app-confirm-cancel>Cancel</button>
-            <button class="task-monitoring-primary-button" id="appConfirmAccept" type="button" data-app-confirm-accept>Confirm</button>
+    <div
+        class="modal fade app-shared-modal"
+        id="appConfirmDialog"
+        tabindex="-1"
+        aria-hidden="true"
+        aria-labelledby="appConfirmTitle"
+        aria-describedby="appConfirmMessage"
+        data-bs-backdrop="static"
+        data-bs-keyboard="false"
+    >
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content app-confirm-dialog">
+                <h2 id="appConfirmTitle">Confirm action</h2>
+                <p id="appConfirmMessage"></p>
+                <div class="app-confirm-actions">
+                    <button class="task-monitoring-secondary-button" type="button" data-app-confirm-cancel>Cancel</button>
+                    <button class="task-monitoring-primary-button" id="appConfirmAccept" type="button" data-app-confirm-accept>Confirm</button>
+                </div>
+            </div>
         </div>
-    </dialog>
+    </div>
+
+    <div
+        class="modal fade app-shared-modal"
+        id="appMessageDialog"
+        tabindex="-1"
+        aria-hidden="true"
+        aria-labelledby="appMessageTitle"
+        aria-describedby="appMessageText"
+        data-bs-backdrop="static"
+        data-bs-keyboard="false"
+    >
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content app-message-dialog">
+                <h2 id="appMessageTitle">Check your input</h2>
+                <p id="appMessageText"></p>
+                <div class="app-message-actions">
+                    <button
+                        class="task-monitoring-primary-button"
+                        type="button"
+                        data-app-message-close
+                    >
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true">
         <span class="app-toast-mark" id="appToastMark" aria-hidden="true"></span>
@@ -193,6 +254,7 @@ $appToday = new DateTimeImmutable('today');
         defer
         src="https://code.jquery.com/jquery-3.7.1.min.js"
     ></script>
+    <script defer src="assets/vendor/bootstrap/bootstrap.min.js"></script>
     <script
         defer
         src="assets/script/app-script.js?v=<?php echo (new DateTime())->format('YmdHis'); ?>"
