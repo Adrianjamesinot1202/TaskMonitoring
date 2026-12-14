@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 3) . '/check_session.php';
 require_once dirname(__DIR__, 3) . '/config/connection.php';
+require_once dirname(__DIR__) . '/tasks-helpers.php';
 
 header('Content-Type: application/json; charset=utf-8');
 $conn = null;
@@ -31,7 +32,8 @@ try {
         ['options' => ['min_range' => 0]]
     );
     $title = normalize_html_entities($input['TaskTitle'] ?? '', true);
-    $description = normalize_html_entities($input['TaskDescription'] ?? '', true);
+    $descriptionContent = tasks_description_content(trim($_POST['TaskDescription'] ?? ''));
+    $description = $descriptionContent['value'];
     $status = $input['TaskStatus'] ?? 'PENDING';
     $dueDate = $input['DueDate'] ?? '';
 
@@ -47,7 +49,7 @@ try {
         $errors['TaskTitle'] = 'Enter a title of 1–150 characters.';
     }
 
-    if (mb_strlen($description) > 1000) {
+    if (mb_strlen($descriptionContent['text']) > 1000) {
         $errors['TaskDescription'] = 'Description must be 1000 characters or fewer.';
     }
 
@@ -76,7 +78,6 @@ try {
         throw new AppValidationException((string)reset($errors), $errors);
     }
 
-    // Keep ownership checks and the write in the same transaction.
     $conn = task_monitoring_database_connection();
     $conn->beginTransaction();
 

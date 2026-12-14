@@ -64,6 +64,29 @@ if (typeof window.jQuery === 'function') {
         app_confirm_close(true);
     });
 
+    bindEvent('click.appConfirmOverlay', '#appConfirmOverlay', function (event) {
+        app_confirm_attention(event);
+    });
+
+    bindEvent('keydown.appConfirmOverlay', '#appConfirmOverlay', function (event) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            app_confirm_attention(event);
+        }
+    });
+
+    bindEvent('animationend.appConfirmOverlay', '#appConfirmOverlay', function (event) {
+        if (event.target !== this) {
+            return;
+        }
+
+        if (event.originalEvent.animationName === 'appConfirmEnter') {
+            this.classList.remove('is-opening');
+        } else if (event.originalEvent.animationName === 'appConfirmAttention') {
+            this.classList.remove('is-pulsing');
+        }
+    });
+
     $(window).on('popstate.appModuleNavigation hashchange.appModuleNavigation', function () {
         if (!document.getElementById('appModuleContent')) {
             return;
@@ -147,6 +170,34 @@ function app_modal_hide(modal) {
     return appModalQueue;
 }
 
+/** Give outside-click feedback for a confirmation layered above an open task form. */
+function app_confirm_attention(event) {
+    var overlay = document.getElementById('appConfirmOverlay');
+
+    if (overlay.classList.contains('is-opening') || overlay.classList.contains('is-closing')) {
+        return;
+    }
+
+    if (event.type === 'click') {
+        if (event.target !== overlay) {
+            return;
+        }
+
+        var bounds = overlay.getBoundingClientRect();
+
+        if (event.clientX >= bounds.left && event.clientX <= bounds.right
+            && event.clientY >= bounds.top && event.clientY <= bounds.bottom) {
+            return;
+        }
+    }
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        overlay.classList.remove('is-pulsing');
+        void overlay.offsetWidth;
+        overlay.classList.add('is-pulsing');
+    }
+}
+
 /** Close a confirmation, optionally restore its form, then run the accepted action once. */
 function app_confirm_close(accepted) {
     var context = appConfirmContext;
@@ -154,6 +205,41 @@ function app_confirm_close(accepted) {
 
     if (!context) {
         return;
+    }
+
+    if (context.overlay) {
+        var overlay = document.getElementById('appConfirmOverlay');
+        var content = overlay.querySelector('.app-confirm-dialog');
+
+        overlay.classList.remove('is-opening', 'is-pulsing');
+        overlay.classList.add('is-closing');
+
+        // Keep the dialog modal until its panel and backdrop have finished fading out.
+        var closing = Promise.all(overlay.getAnimations().map(function (animation) {
+            return animation.finished.catch(function () {});
+        })).then(function () {
+            overlay.close();
+            overlay.classList.remove('is-closing');
+            document.querySelector('#appConfirmDialog .modal-dialog').appendChild(content);
+
+            if (context.sequence !== appModalSequence) {
+                return;
+            }
+
+            if (context.focus && context.focus.isConnected && !context.focus.closest('[inert]')) {
+                context.focus.focus({ preventScroll: true });
+            }
+
+            if (accepted && typeof context.callback === 'function') {
+                context.callback();
+            }
+        });
+
+        appModalQueue = appModalQueue.then(function () {
+            return closing;
+        });
+
+        return closing;
     }
 
     app_modal_hide(document.getElementById('appConfirmDialog')).then(function () {
@@ -282,13 +368,21 @@ function showConfirm(opts) {
         return;
     }
     opts = opts || {};
+    var overlay = document.getElementById('appConfirmOverlay');
+    var keepParent = Boolean(opts.keepParentVisible && appModalRequested && overlay);
 
-    if (appModalRequested !== dialog || !appConfirmContext) {
+    if (!appConfirmContext || (keepParent ? !overlay.open : appModalRequested !== dialog)) {
         appConfirmContext = {
             parent: appModalRequested,
             focus: document.activeElement,
-            sequence: appModalSequence
+            sequence: appModalSequence,
+            overlay: keepParent
         };
+    }
+
+    if (keepParent) {
+        overlay.appendChild(dialog.querySelector('.app-confirm-dialog') || overlay.firstElementChild);
+        dialog = overlay;
     }
 
     document.getElementById('appConfirmTitle').textContent = opts.title || 'Confirm Action';
@@ -298,6 +392,17 @@ function showConfirm(opts) {
     dialog.classList.toggle('is-danger', Boolean(opts.danger));
     appConfirmContext.callback = opts.onConfirm;
     appConfirmContext.restoreOnConfirm = opts.restoreOnConfirm !== false;
+
+    if (keepParent) {
+        if (!dialog.open) {
+            dialog.classList.remove('is-closing', 'is-pulsing');
+            dialog.classList.toggle('is-opening', !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            dialog.showModal();
+        }
+
+        dialog.querySelector('[data-app-confirm-cancel]').focus();
+        return;
+    }
 
     app_modal_show(dialog).then(function () {
         if (appModalRequested === dialog) {
@@ -416,7 +521,7 @@ function app_module_load(moduleName, updateHistory) {
     appModuleComponentRequests = [];
 
     appModalSequence++;
-    appConfirmContext = null;
+    app_confirm_close(false);
     if (typeof window.closeMessage === 'function') {
         window.closeMessage(false);
     }

@@ -71,6 +71,77 @@ body.loading-active {
     --bs-modal-margin: 16px;
 }
 
+.app-confirm-overlay {
+    width: min(420px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 18px;
+    color: var(--task-text);
+    background: transparent;
+    box-shadow: var(--task-shadow);
+}
+
+.app-confirm-overlay::backdrop {
+    background: rgba(17, 21, 38, 0.35);
+}
+
+.app-confirm-overlay.is-opening {
+    animation: appConfirmEnter 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.app-confirm-overlay.is-opening::backdrop {
+    animation: appConfirmBackdropEnter 180ms ease-out both;
+}
+
+.app-confirm-overlay.is-closing {
+    animation: appConfirmExit 140ms ease-in both;
+}
+
+.app-confirm-overlay.is-closing::backdrop {
+    animation: appConfirmBackdropExit 140ms ease-in both;
+}
+
+.app-confirm-overlay.is-pulsing {
+    animation: appConfirmAttention 240ms ease-out;
+}
+
+@keyframes appConfirmEnter {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes appConfirmExit {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(4px) scale(0.985); }
+}
+
+@keyframes appConfirmBackdropEnter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes appConfirmBackdropExit {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes appConfirmAttention {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-confirm-overlay.is-opening,
+    .app-confirm-overlay.is-opening::backdrop,
+    .app-confirm-overlay.is-closing,
+    .app-confirm-overlay.is-closing::backdrop,
+    .app-confirm-overlay.is-pulsing {
+        animation: none;
+    }
+}
+
 .app-confirm-dialog,
 .app-message-dialog {
     width: 100%;
@@ -104,7 +175,8 @@ body.loading-active {
     justify-content: flex-end;
     gap: 10px;
 }
-#appConfirmDialog.is-danger .task-monitoring-primary-button {
+#appConfirmDialog.is-danger .task-monitoring-primary-button,
+.app-confirm-overlay.is-danger .task-monitoring-primary-button {
     background: var(--task-late);
 }
 

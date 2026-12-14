@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 3) . '/check_session.php';
 require_once dirname(__DIR__, 3) . '/config/connection.php';
+require_once dirname(__DIR__) . '/tasks-helpers.php';
 
 header('Content-Type: text/html; charset=utf-8');
 
@@ -45,9 +46,11 @@ try {
 }
 
 $taskMonitoringTitle = $task['title'];
-$taskMonitoringDescription = $task['description'] === null || $task['description'] === ''
-    ? 'No description was provided.'
-    : $task['description'];
+$taskMonitoringDescription = tasks_description_content(
+    $task['description'] === null || $task['description'] === ''
+        ? 'No description was provided.'
+        : $task['description']
+);
 $taskMonitoringDueDateValue = $task['due_date'];
 $taskMonitoringStatus = $task['status'] === 'COMPLETED'
     ? 'complete'
@@ -115,7 +118,9 @@ if ($taskMonitoringDueDateValue !== '') {
             aria-labelledby="taskMonitoringDetailsDescriptionTitle"
         >
             <h3 id="taskMonitoringDetailsDescriptionTitle">Description</h3>
-            <p><?php echo nl2br(normalize_html_entities($taskMonitoringDescription)); ?></p>
+            <div class="task-monitoring-description-content">
+                <?php echo $taskMonitoringDescription['html']; ?>
+            </div>
         </section>
 
         <div class="task-monitoring-details-grid">

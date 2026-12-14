@@ -23,6 +23,7 @@ $appToday = new DateTimeImmutable('today');
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&amp;display=swap">
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap-modal.min.css">
+    <link rel="stylesheet" href="assets/vendor/quill/quill.snow.css">
     <link rel="stylesheet" href="assets/style/app-style.css?v=<?php echo filemtime(__DIR__ . '/assets/style/app-style.css'); ?>">
     <link rel="stylesheet" href="modules/tasks/style/tasks-style.css?v=<?php echo filemtime(__DIR__ . '/modules/tasks/style/tasks-style.css'); ?>">
     <link rel="stylesheet" href="modules/dashboard/style/dashboard-style.css?v=<?php echo filemtime(__DIR__ . '/modules/dashboard/style/dashboard-style.css'); ?>">
@@ -124,9 +125,73 @@ $appToday = new DateTimeImmutable('today');
                         </div>
 
                         <div class="task-monitoring-field">
-                            <label for="taskMonitoringDescription">Description</label>
-                            <textarea id="taskMonitoringDescription" name="TaskDescription" maxlength="1000" placeholder="Add useful context or a short checklist..."></textarea>
-                            <p class="task-monitoring-field-hint">Optional. Keep the details short enough to scan from the board.</p>
+                            <label id="taskMonitoringDescriptionLabel">Description</label>
+                            <div class="task-monitoring-description-editor">
+                                <div
+                                    id="taskMonitoringDescriptionToolbar"
+                                    role="toolbar"
+                                    aria-label="Description formatting"
+                                >
+                                    <span class="ql-formats">
+                                        <button
+                                            class="ql-bold"
+                                            type="button"
+                                            aria-label="Bold"
+                                            title="Bold (Ctrl+B)"
+                                        ></button>
+                                        <button
+                                            class="ql-italic"
+                                            type="button"
+                                            aria-label="Italic"
+                                            title="Italic (Ctrl+I)"
+                                        ></button>
+                                        <button
+                                            class="ql-underline"
+                                            type="button"
+                                            aria-label="Underline"
+                                            title="Underline (Ctrl+U)"
+                                        ></button>
+                                        <button
+                                            class="ql-strike"
+                                            type="button"
+                                            aria-label="Strikethrough"
+                                            title="Strikethrough"
+                                        ></button>
+                                    </span>
+                                    <span class="ql-formats">
+                                        <button
+                                            class="ql-list"
+                                            value="bullet"
+                                            type="button"
+                                            aria-label="Bullet list"
+                                            title="Bullet list"
+                                        ></button>
+                                        <button
+                                            class="ql-list"
+                                            value="ordered"
+                                            type="button"
+                                            aria-label="Numbered list"
+                                            title="Numbered list"
+                                        ></button>
+                                    </span>
+                                    <span class="ql-formats">
+                                        <button
+                                            class="ql-clean"
+                                            type="button"
+                                            aria-label="Clear formatting"
+                                            title="Clear formatting"
+                                        ></button>
+                                    </span>
+                                </div>
+                                <div id="taskMonitoringDescriptionEditor"></div>
+                            </div>
+                            <textarea id="taskMonitoringDescription" name="TaskDescription" hidden></textarea>
+                            <div class="task-monitoring-description-footer">
+                                <p class="task-monitoring-field-hint" id="taskMonitoringDescriptionHint">
+                                    Optional. Add details or a short checklist.
+                                </p>
+                                <span id="taskMonitoringDescriptionCount">0 / 1000</span>
+                            </div>
                         </div>
 
                         <div class="task-monitoring-form-row">
@@ -218,6 +283,16 @@ $appToday = new DateTimeImmutable('today');
         </div>
     </div>
 
+    <dialog
+        class="app-confirm-overlay"
+        id="appConfirmOverlay"
+        role="alertdialog"
+        aria-modal="true"
+        closedby="none"
+        aria-labelledby="appConfirmTitle"
+        aria-describedby="appConfirmMessage"
+    ></dialog>
+
     <div
         class="modal fade app-shared-modal"
         id="appMessageDialog"
@@ -255,6 +330,7 @@ $appToday = new DateTimeImmutable('today');
         src="https://code.jquery.com/jquery-3.7.1.min.js"
     ></script>
     <script defer src="assets/vendor/bootstrap/bootstrap.min.js"></script>
+    <script defer src="assets/vendor/quill/quill.js"></script>
     <script
         defer
         src="assets/script/app-script.js?v=<?php echo (new DateTime())->format('YmdHis'); ?>"

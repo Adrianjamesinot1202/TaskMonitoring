@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 3) . '/check_session.php';
 require_once dirname(__DIR__, 3) . '/config/connection.php';
+require_once dirname(__DIR__) . '/tasks-helpers.php';
 
 header('Content-Type: text/html; charset=utf-8');
 
@@ -65,9 +66,10 @@ $taskMonitoringGroupedTasks = [
 
 $taskMonitoringDueTodayCount = 0;
 
-// Group the fetched rows once because the board renders four separate status columns.
 while ($taskMonitoringTask = $stmt->fetch()) {
-    $taskMonitoringTask['TaskDescription'] = $taskMonitoringTask['TaskDescription'] ?? '';
+    $taskMonitoringDescription = tasks_description_content($taskMonitoringTask['TaskDescription'] ?? '');
+    $taskMonitoringTask['TaskDescription'] = $taskMonitoringDescription['value'];
+    $taskMonitoringTask['DescriptionText'] = $taskMonitoringDescription['text'];
     $taskMonitoringTask['Estimate'] = (int)$taskMonitoringTask['estimate_minutes'] > 0
         ? $taskMonitoringTask['estimate_minutes'] . 'm'
         : 'Not set';
@@ -245,7 +247,10 @@ $taskMonitoringInitialCardLimit = 3;
                             ?>"
                             data-title="<?php echo normalize_html_entities($taskMonitoringTask['TaskTitle']); ?>"
                             data-description="<?php
-                                echo normalize_html_entities($taskMonitoringTask['TaskDescription']);
+                                echo htmlspecialchars($taskMonitoringTask['TaskDescription'], ENT_QUOTES, 'UTF-8');
+                            ?>"
+                            data-description-text="<?php
+                                echo htmlspecialchars($taskMonitoringTask['DescriptionText'], ENT_QUOTES, 'UTF-8');
                             ?>"
                             data-due-date="<?php echo normalize_html_entities($taskMonitoringTask['DueDate']); ?>"
                             data-category="<?php echo normalize_html_entities($taskMonitoringTask['Category']); ?>"
@@ -311,7 +316,15 @@ $taskMonitoringInitialCardLimit = 3;
                                         title="Edit task"
                                         data-task-edit
                                     >
-                                        ...
+                                        <svg
+                                            viewBox="0 0 24 24"
+                                            fill="currentColor"
+                                            aria-hidden="true"
+                                        >
+                                            <circle cx="5" cy="12" r="1.5"></circle>
+                                            <circle cx="12" cy="12" r="1.5"></circle>
+                                            <circle cx="19" cy="12" r="1.5"></circle>
+                                        </svg>
                                     </button>
                                 </span>
                             </div>
@@ -323,7 +336,7 @@ $taskMonitoringInitialCardLimit = 3;
                                 <?php echo normalize_html_entities($taskMonitoringColumn['label']); ?>
                             </span>
                             <p class="task-monitoring-card-description">
-                                <?php echo normalize_html_entities($taskMonitoringTask['TaskDescription']); ?>
+                                <?php echo htmlspecialchars($taskMonitoringTask['DescriptionText'], ENT_QUOTES, 'UTF-8'); ?>
                             </p>
                             <div class="task-monitoring-card-meta">
                                 <span class="task-monitoring-meta-item is-due">

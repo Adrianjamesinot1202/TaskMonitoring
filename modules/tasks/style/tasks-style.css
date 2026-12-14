@@ -14,6 +14,14 @@
     max-width: 100%;
 }
 
+.task-monitoring-task-controls .task-monitoring-toolbar-actions {
+    margin-left: auto;
+}
+
+.task-monitoring-board-heading {
+    margin-bottom: 16px;
+}
+
 .task-monitoring-section-title h2 {
     margin: 0;
     font-size: 18px;
@@ -98,7 +106,6 @@
     display: none;
 }
 
-/* The same task cards become rows in List view. */
 [data-task-summary].is-list .task-monitoring-list-only {
     display: flex;
 }
@@ -132,7 +139,6 @@
     transition: color 180ms ease;
 }
 
-/* Keep layout changes brief while the existing list tabs animate their results. */
 [data-task-summary].is-layout-transition {
     animation: taskMonitoringLayoutEnter 180ms ease-out;
 }
@@ -730,20 +736,18 @@ body[data-task-page="tasks"] .task-monitoring-column {
     display: grid;
     width: 28px;
     height: 28px;
+    padding: 0;
     border-radius: 8px;
     place-items: center;
     color: #8b91a0;
     background: transparent;
 }
 
-.task-monitoring-card-icon-button svg {
+.task-monitoring-card-icon-button svg,
+.task-monitoring-card-menu svg {
+    display: block;
     width: 16px;
     height: 16px;
-}
-
-.task-monitoring-card-menu {
-    font-size: 18px;
-    line-height: 1;
 }
 
 .task-monitoring-card-icon-button:hover,
@@ -897,7 +901,7 @@ body[data-task-page="tasks"] .task-monitoring-column {
 }
 
 .task-monitoring-task-modal {
-    --bs-modal-width: 540px;
+    --bs-modal-width: min(800px, calc(100vw - 40px));
     --bs-modal-margin: 20px;
 }
 
@@ -992,6 +996,28 @@ body[data-task-page="tasks"] .task-monitoring-column {
     color: #535b6d;
     font-size: 13px;
     line-height: 1.65;
+}
+
+.task-monitoring-description-content {
+    color: #535b6d;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.task-monitoring-description-content p,
+.task-monitoring-description-content ul,
+.task-monitoring-description-content ol {
+    margin: 0 0 8px;
+}
+
+.task-monitoring-description-content ul,
+.task-monitoring-description-content ol {
+    padding-left: 22px;
+}
+
+.task-monitoring-description-content > :last-child {
+    margin-bottom: 0;
 }
 
 .task-monitoring-details-grid {
@@ -1170,6 +1196,83 @@ body[data-task-page="tasks"] .task-monitoring-column {
     min-height: 104px;
     padding: 11px 12px;
     resize: vertical;
+}
+
+.task-monitoring-description-editor {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #dfe2eb;
+    border-radius: 11px;
+    background: #ffffff;
+}
+
+.task-monitoring-description-editor:focus-within {
+    border-color: var(--task-primary);
+    box-shadow: 0 0 0 3px rgba(91, 92, 226, 0.12);
+}
+
+.task-monitoring-description-editor .ql-toolbar.ql-snow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 7px 8px;
+    border: 0;
+    border-bottom: 1px solid var(--task-border);
+    background: var(--task-surface-soft);
+    font-family: inherit;
+}
+
+.task-monitoring-description-editor .ql-toolbar.ql-snow .ql-formats {
+    margin: 0;
+}
+
+.task-monitoring-description-editor .ql-container.ql-snow {
+    border: 0;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.task-monitoring-description-editor .ql-editor {
+    min-height: 112px;
+    max-height: 220px;
+    padding: 11px 12px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.task-monitoring-description-editor .ql-editor:focus {
+    outline: none;
+}
+
+.task-monitoring-description-editor .ql-editor.ql-blank::before {
+    right: 12px;
+    left: 12px;
+    color: #9ba0ae;
+    font-style: normal;
+}
+
+.task-monitoring-description-editor .ql-toolbar button:hover .ql-stroke,
+.task-monitoring-description-editor .ql-toolbar button.ql-active .ql-stroke {
+    stroke: var(--task-primary);
+}
+
+.task-monitoring-description-editor .ql-toolbar button:hover .ql-fill,
+.task-monitoring-description-editor .ql-toolbar button.ql-active .ql-fill {
+    fill: var(--task-primary);
+}
+
+.task-monitoring-description-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    color: var(--task-muted);
+    font-size: 10px;
+}
+
+.task-monitoring-description-footer .is-over-limit {
+    color: var(--task-late);
+    font-weight: 700;
 }
 
 .task-monitoring-field input:focus,

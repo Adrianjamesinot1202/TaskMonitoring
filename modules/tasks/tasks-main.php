@@ -56,10 +56,7 @@ $tasksToday = new DateTimeImmutable('today');
     id="taskMonitoringBoard"
     aria-labelledby="taskMonitoringBoardTitle"
 >
-    <div class="task-monitoring-toolbar">
-        <div class="task-monitoring-section-title">
-            <h2 id="taskMonitoringBoardTitle">My tasks</h2>
-        </div>
+    <div class="task-monitoring-toolbar task-monitoring-task-controls">
         <div class="task-monitoring-toolbar-actions">
             <label
                 class="task-monitoring-search"
@@ -164,6 +161,10 @@ $tasksToday = new DateTimeImmutable('today');
             </svg>
             <span>List</span>
         </button>
+    </div>
+
+    <div class="task-monitoring-section-title task-monitoring-board-heading">
+        <h2 id="taskMonitoringBoardTitle">My tasks</h2>
     </div>
 
     <div
