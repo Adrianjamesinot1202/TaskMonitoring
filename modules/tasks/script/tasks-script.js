@@ -49,6 +49,46 @@ bindEvent('input.taskMonitoringSearch', '#taskMonitoringSearch', function () {
     tasks_filter(this.value);
 });
 
+bindEvent('click.taskMonitoringSearchToggle', '#btnTaskMonitoringSearchToggle', function () {
+    tasks_toggle_search();
+});
+
+bindEvent('keydown.taskMonitoringSearchClose', '#taskMonitoringSearchControl', function (event) {
+    if (event.key === 'Escape' && this.classList.contains('is-open')) {
+        event.preventDefault();
+        tasks_toggle_search(false);
+    }
+});
+
+bindEvent('click.taskMonitoringViewMode', '#btnTaskMonitoringViewMode', function () {
+    tasks_toggle_view_menu();
+});
+
+bindEvent('keydown.taskMonitoringViewMode', '#btnTaskMonitoringViewMode', function (event) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        tasks_toggle_view_menu(true);
+    }
+});
+
+bindEvent('keydown.taskMonitoringViewMenu', '#taskMonitoringViewMenu', function (event) {
+    tasks_view_menu_keydown(event);
+});
+
+bindEvent('focusout.taskMonitoringViewMenu', '#taskMonitoringViewControl', function (event) {
+    if (!this.contains(event.relatedTarget)) {
+        tasks_toggle_view_menu(false);
+    }
+});
+
+bindEvent('click.taskMonitoringToolbarOutside', 'body', function (event) {
+    var control = document.getElementById('taskMonitoringViewControl');
+
+    if (control && !control.contains(event.target)) {
+        tasks_toggle_view_menu(false);
+    }
+});
+
 bindEvent('click.taskMonitoringMobileTab', '[data-mobile-status]', function () {
     tasks_change_mobile_tab(this.getAttribute('data-mobile-status'));
 });
@@ -75,6 +115,8 @@ bindEvent('click.taskMonitoringLoadMore', '[data-task-load-more]', function () {
 
 bindEvent('click.taskMonitoringLayout', '[data-task-layout]', function () {
     tasks_change_layout(this.getAttribute('data-task-layout'));
+    tasks_toggle_view_menu(false);
+    document.getElementById('btnTaskMonitoringViewMode').focus();
 });
 
 bindEvent('click.taskMonitoringListStatus', '[data-list-status]', function () {
@@ -105,6 +147,83 @@ bindEvent('dragleave.taskMonitoringColumn', '[data-task-drop-zone]', function (e
 bindEvent('drop.taskMonitoringColumn', '[data-task-drop-zone]', function (event) {
     tasks_drop(this, event);
 });
+
+function tasks_toggle_view_menu(forceOpen) {
+    var menu = document.getElementById('taskMonitoringViewMenu');
+    var button = document.getElementById('btnTaskMonitoringViewMode');
+
+    if (!menu || !button) {
+        return;
+    }
+
+    var isOpen = typeof forceOpen === 'boolean' ? forceOpen : menu.hidden;
+    menu.hidden = !isOpen;
+    button.setAttribute('aria-expanded', String(isOpen));
+
+    if (isOpen) {
+        menu.querySelector('[data-task-layout="' + taskMonitoringLayout + '"]').focus();
+    }
+}
+
+function tasks_view_menu_keydown(event) {
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        tasks_toggle_view_menu(false);
+        document.getElementById('btnTaskMonitoringViewMode').focus();
+        return;
+    }
+
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(event.key) === -1) {
+        return;
+    }
+
+    event.preventDefault();
+    var buttons = Array.from(document.querySelectorAll('#taskMonitoringViewMenu [data-task-layout]'));
+    var index = buttons.indexOf(document.activeElement);
+
+    if (event.key === 'Home') {
+        index = 0;
+    } else if (event.key === 'End') {
+        index = buttons.length - 1;
+    } else {
+        index = (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+    }
+
+    buttons[index].focus();
+}
+
+function tasks_toggle_search(forceOpen) {
+    var control = document.getElementById('taskMonitoringSearchControl');
+
+    if (!control) {
+        return;
+    }
+
+    var button = document.getElementById('btnTaskMonitoringSearchToggle');
+    var field = document.getElementById('taskMonitoringSearchField');
+    var input = document.getElementById('taskMonitoringSearch');
+    var isOpen = typeof forceOpen === 'boolean' ? forceOpen : !control.classList.contains('is-open');
+
+    control.classList.toggle('is-open', isOpen);
+    button.setAttribute('aria-expanded', String(isOpen));
+    button.setAttribute('aria-label', isOpen ? 'Close search' : 'Search tasks');
+    button.setAttribute('title', isOpen ? 'Close search' : 'Search tasks');
+    button.querySelector('[data-task-search-icon="search"]').toggleAttribute('hidden', isOpen);
+    button.querySelector('[data-task-search-icon="close"]').toggleAttribute('hidden', !isOpen);
+    field.toggleAttribute('inert', !isOpen);
+    field.setAttribute('aria-hidden', String(!isOpen));
+
+    if (isOpen) {
+        tasks_toggle_view_menu(false);
+        input.removeAttribute('tabindex');
+        input.focus({ preventScroll: true });
+    } else {
+        input.value = '';
+        input.setAttribute('tabindex', '-1');
+        tasks_filter('');
+        button.focus({ preventScroll: true });
+    }
+}
 
 function tasks_description_init() {
     if (taskMonitoringDescriptionEditor) {
@@ -374,7 +493,7 @@ function tasks_view(taskCard) {
     });
 }
 
-function tasks_open_add() {
+function tasks_open_add(dueDate) {
     var form = document.getElementById('taskMonitoringForm');
     var modal = document.getElementById('taskMonitoringModal');
     var dueDateInput = document.getElementById('taskMonitoringDueDate');
@@ -387,7 +506,7 @@ function tasks_open_add() {
     form.setAttribute('recID', '');
     document.getElementById('taskMonitoringModalTitle').textContent = 'Add a new task';
     document.getElementById('taskMonitoringSubmitText').textContent = 'Save Task';
-    dueDateInput.value = dueDateInput.defaultValue;
+    dueDateInput.value = dueDate || dueDateInput.defaultValue;
     document.getElementById('taskMonitoringPriority').value = 'MEDIUM';
 
     app_modal_show(modal).then(function () {
@@ -427,6 +546,16 @@ function tasks_open_edit(taskCard) {
     });
 }
 
+function tasks_refresh(dueDate) {
+    var calendar = document.getElementById('calendarSummaryContainer');
+
+    if (calendar) {
+        calendar_summary(dueDate || calendar.dataset.selectedDate);
+    } else if (document.getElementById('taskMonitoringSummaryContainer')) {
+        tasks_summary();
+    }
+}
+
 function tasks_save() {
     var form = document.getElementById('taskMonitoringForm');
     if (taskMonitoringMutationPending || !form.reportValidity()) {
@@ -450,7 +579,7 @@ function tasks_save() {
     }).done(function (response) {
         handleAjaxResponse(response, function () {
             tasks_close_modal();
-            tasks_summary();
+            tasks_refresh(document.getElementById('taskMonitoringDueDate').value);
         }, form.getAttribute('operation') === '1' ? 'update' : 'save');
     }).fail(handleAjaxError).always(function () {
         taskMonitoringMutationPending = false;
@@ -476,7 +605,7 @@ function tasks_delete(taskID) {
     }).done(function (response) {
         handleAjaxResponse(response, function () {
             tasks_close_modal();
-            tasks_summary();
+            tasks_refresh();
         }, 'delete');
     }).fail(handleAjaxError).always(function () {
         taskMonitoringMutationPending = false;
@@ -515,6 +644,19 @@ function tasks_change_layout(layout) {
         button.classList.toggle('is-active', isActive);
         button.setAttribute('aria-pressed', String(isActive));
     });
+
+    document.querySelectorAll('[data-task-view-icon]').forEach(function (icon) {
+        icon.toggleAttribute('hidden', icon.getAttribute('data-task-view-icon') !== taskMonitoringLayout);
+    });
+
+    var viewButton = document.getElementById('btnTaskMonitoringViewMode');
+
+    if (viewButton) {
+        viewButton.setAttribute(
+            'aria-label',
+            'Choose task view. Current view: ' + (taskMonitoringLayout === 'list' ? 'List' : 'Cards')
+        );
+    }
 
     if (!summary) {
         return;
@@ -742,9 +884,7 @@ function tasks_drop(dropZone, event) {
 
 function tasks_complete_task(checkbox) {
     var taskCard = checkbox.closest('[data-task-card]');
-    var completeColumn = document.querySelector('[data-task-drop-zone="complete"]');
-
-    if (!checkbox.checked || !taskCard || !completeColumn || taskCard.classList.contains('is-completing')) {
+    if (!checkbox.checked || !taskCard || taskCard.classList.contains('is-completing')) {
         return;
     }
 
@@ -803,7 +943,7 @@ function tasks_move_card(taskCard, targetStatus, animateCompletion = false) {
             handleAjaxResponse(response, null, 'update');
         }).fail(handleAjaxError).always(function () {
             taskMonitoringMutationPending = false;
-            tasks_summary();
+            tasks_refresh();
         });
     }, delay);
 }

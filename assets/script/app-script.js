@@ -4,9 +4,11 @@
 
 var appModuleFiles = {
     dashboard: 'modules/dashboard/dashboard-main.php',
-    tasks: 'modules/tasks/tasks-main.php'
+    projects: 'modules/projects/projects-main.php',
+    tasks: 'modules/tasks/tasks-main.php',
+    calendar: 'modules/calendar/calendar-main.php'
 };
-var appModuleNames = { dashboard: 'Dashboard', tasks: 'Tasks' };
+var appModuleNames = { dashboard: 'Dashboard', projects: 'Projects', tasks: 'Tasks', calendar: 'Calendar' };
 var appModuleActive = '';
 var appModuleRequested = '';
 var appModuleNavigationPending = false;
@@ -563,10 +565,16 @@ function app_module_load(moduleName, updateHistory) {
         }
 
         window.scrollTo(0, 0);
-        appModuleComponentRequests = [tasks_init()];
+        if (moduleName === 'projects') {
+            appModuleComponentRequests = [projects_init()];
+        } else if (moduleName === 'calendar') {
+            calendar_init();
+        } else {
+            appModuleComponentRequests = [tasks_init()];
 
-        if (moduleName === 'dashboard') {
-            appModuleComponentRequests = appModuleComponentRequests.concat(dashboard_init());
+            if (moduleName === 'dashboard') {
+                appModuleComponentRequests = appModuleComponentRequests.concat(dashboard_init());
+            }
         }
     }).fail(function (xhr, status) {
         if (status === 'abort' || sequence !== appModuleSequence) {

@@ -27,6 +27,8 @@ $appToday = new DateTimeImmutable('today');
     <link rel="stylesheet" href="assets/style/app-style.css?v=<?php echo filemtime(__DIR__ . '/assets/style/app-style.css'); ?>">
     <link rel="stylesheet" href="modules/tasks/style/tasks-style.css?v=<?php echo filemtime(__DIR__ . '/modules/tasks/style/tasks-style.css'); ?>">
     <link rel="stylesheet" href="modules/dashboard/style/dashboard-style.css?v=<?php echo filemtime(__DIR__ . '/modules/dashboard/style/dashboard-style.css'); ?>">
+    <link rel="stylesheet" href="modules/projects/style/projects-style.css?v=<?php echo filemtime(__DIR__ . '/modules/projects/style/projects-style.css'); ?>">
+    <link rel="stylesheet" href="modules/calendar/style/calendar-style.css?v=<?php echo filemtime(__DIR__ . '/modules/calendar/style/calendar-style.css'); ?>">
 </head>
 <body data-task-page="dashboard">
     <div class="task-monitoring-app">
@@ -47,6 +49,12 @@ $appToday = new DateTimeImmutable('today');
                         </svg>
                         <span>Dashboard</span>
                     </a>
+                    <a class="task-monitoring-nav-item" href="#projects" data-module-link data-module="projects" aria-label="Projects" title="Projects">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 7V5a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"></path>
+                        </svg>
+                        <span>Projects</span>
+                    </a>
                     <a class="task-monitoring-nav-item" href="#tasks" data-module-link data-module="tasks" aria-label="Tasks" title="Tasks">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <rect x="3" y="4" width="7" height="16" rx="2"></rect>
@@ -54,13 +62,13 @@ $appToday = new DateTimeImmutable('today');
                         </svg>
                         <span>Tasks</span>
                     </a>
-                    <button class="task-monitoring-nav-item is-disabled" type="button" tabindex="-1">
+                    <a class="task-monitoring-nav-item" href="#calendar" data-module-link data-module="calendar" aria-label="Calendar" title="Calendar">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="3" y="5" width="18" height="16" rx="2"></rect>
                             <path d="M16 3v4M8 3v4M3 10h18"></path>
                         </svg>
                         <span>Calendar</span>
-                    </button>
+                    </a>
                     <button class="task-monitoring-nav-item is-disabled" type="button" tabindex="-1">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M4 19V9M10 19V5M16 19v-7M22 19V2"></path>
@@ -346,6 +354,14 @@ $appToday = new DateTimeImmutable('today');
     <script
         defer
         src="modules/dashboard/script/dashboard-script.js?v=<?php echo (new DateTime())->format('YmdHis'); ?>"
+    ></script>
+    <script
+        defer
+        src="modules/projects/script/projects-script.js?v=<?php echo filemtime(__DIR__ . '/modules/projects/script/projects-script.js'); ?>"
+    ></script>
+    <script
+        defer
+        src="modules/calendar/script/calendar-script.js?v=<?php echo filemtime(__DIR__ . '/modules/calendar/script/calendar-script.js'); ?>"
     ></script>
 </body>
 </html>

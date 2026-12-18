@@ -58,33 +58,6 @@ $tasksToday = new DateTimeImmutable('today');
 >
     <div class="task-monitoring-toolbar task-monitoring-task-controls">
         <div class="task-monitoring-toolbar-actions">
-            <label
-                class="task-monitoring-search"
-                for="taskMonitoringSearch"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.9"
-                    stroke-linecap="round"
-                    aria-hidden="true"
-                >
-                    <circle
-                        cx="11"
-                        cy="11"
-                        r="7"
-                    ></circle>
-                    <path d="M20 20l-4-4"></path>
-                </svg>
-                <input
-                    id="taskMonitoringSearch"
-                    type="search"
-                    placeholder="Search tasks"
-                    aria-label="Search tasks"
-                    autocomplete="off"
-                >
-            </label>
             <button
                 class="task-monitoring-primary-button"
                 id="btnTaskMonitoringAdd"
@@ -104,63 +77,150 @@ $tasksToday = new DateTimeImmutable('today');
                 <span>Add Task</span>
             </button>
         </div>
-    </div>
-
-    <div
-        class="task-monitoring-view-switcher"
-        role="group"
-        aria-label="Task view"
-    >
-        <button
-            class="task-monitoring-view-button is-active"
-            type="button"
-            data-task-layout="board"
-            aria-pressed="true"
-            aria-controls="taskMonitoringSummaryContainer"
-        >
-            <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-            >
-                <rect
-                    x="4"
-                    y="4"
-                    width="6"
-                    height="16"
-                    rx="1.5"
-                ></rect>
-                <rect
-                    x="14"
-                    y="4"
-                    width="6"
-                    height="16"
-                    rx="1.5"
-                ></rect>
-            </svg>
-            <span>Board</span>
-        </button>
-        <button
-            class="task-monitoring-view-button"
-            type="button"
-            data-task-layout="list"
-            aria-pressed="false"
-            aria-controls="taskMonitoringSummaryContainer"
-        >
-            <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                aria-hidden="true"
-            >
-                <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path>
-            </svg>
-            <span>List</span>
-        </button>
+        <div class="task-monitoring-toolbar-tools">
+            <div class="task-monitoring-view-control" id="taskMonitoringViewControl">
+                <button
+                    class="task-monitoring-control-button"
+                    id="btnTaskMonitoringViewMode"
+                    type="button"
+                    title="Choose task view"
+                    aria-label="Choose task view. Current view: Cards"
+                    aria-expanded="false"
+                    aria-controls="taskMonitoringViewMenu"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        aria-hidden="true"
+                        data-task-view-icon="board"
+                    >
+                        <rect x="4" y="4" width="6" height="16" rx="1.5"></rect>
+                        <rect x="14" y="4" width="6" height="16" rx="1.5"></rect>
+                    </svg>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                        data-task-view-icon="list"
+                        hidden
+                    >
+                        <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path>
+                    </svg>
+                    <svg
+                        class="task-monitoring-control-chevron"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                    >
+                        <path d="m7 10 5 5 5-5"></path>
+                    </svg>
+                </button>
+                <div
+                    class="task-monitoring-view-menu"
+                    id="taskMonitoringViewMenu"
+                    role="group"
+                    aria-label="Task view"
+                    hidden
+                >
+                    <button
+                        class="task-monitoring-view-button is-active"
+                        type="button"
+                        data-task-layout="board"
+                        aria-pressed="true"
+                        aria-controls="taskMonitoringSummaryContainer"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            aria-hidden="true"
+                        >
+                            <rect x="4" y="4" width="6" height="16" rx="1.5"></rect>
+                            <rect x="14" y="4" width="6" height="16" rx="1.5"></rect>
+                        </svg>
+                        <span>Cards</span>
+                    </button>
+                    <button
+                        class="task-monitoring-view-button"
+                        type="button"
+                        data-task-layout="list"
+                        aria-pressed="false"
+                        aria-controls="taskMonitoringSummaryContainer"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path>
+                        </svg>
+                        <span>List</span>
+                    </button>
+                </div>
+            </div>
+            <div class="task-monitoring-search-control" id="taskMonitoringSearchControl">
+                <div
+                    class="task-monitoring-search-field"
+                    id="taskMonitoringSearchField"
+                    aria-hidden="true"
+                    inert
+                >
+                    <input
+                        id="taskMonitoringSearch"
+                        type="search"
+                        placeholder="Search tasks"
+                        aria-label="Search tasks"
+                        autocomplete="off"
+                        tabindex="-1"
+                    >
+                </div>
+                <button
+                    class="task-monitoring-control-button"
+                    id="btnTaskMonitoringSearchToggle"
+                    type="button"
+                    title="Search tasks"
+                    aria-label="Search tasks"
+                    aria-expanded="false"
+                    aria-controls="taskMonitoringSearchField"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.9"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                        data-task-search-icon="search"
+                    >
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <path d="m16 16 4 4"></path>
+                    </svg>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.9"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                        data-task-search-icon="close"
+                        hidden
+                    >
+                        <path d="m6 6 12 12M18 6 6 18"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
     </div>
 
     <div class="task-monitoring-section-title task-monitoring-board-heading">

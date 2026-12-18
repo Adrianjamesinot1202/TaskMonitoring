@@ -14,8 +14,142 @@
     max-width: 100%;
 }
 
-.task-monitoring-task-controls .task-monitoring-toolbar-actions {
+.task-monitoring-toolbar.task-monitoring-task-controls {
+    display: flex;
+}
+
+.task-monitoring-toolbar-tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
     margin-left: auto;
+}
+
+.task-monitoring-control-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 42px;
+    min-width: 42px;
+    padding: 0 10px;
+    border: 1px solid var(--task-border);
+    border-radius: 12px;
+    color: var(--task-muted);
+    background: var(--task-surface);
+}
+
+.task-monitoring-control-button:hover,
+.task-monitoring-control-button.is-active,
+.task-monitoring-control-button[aria-expanded="true"] {
+    color: var(--task-primary);
+    background: var(--task-primary-soft);
+}
+
+.task-monitoring-control-button svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+
+.task-monitoring-control-button svg[hidden] {
+    display: none;
+}
+
+.task-monitoring-control-button .task-monitoring-control-chevron {
+    width: 12px;
+    height: 12px;
+}
+
+.task-monitoring-view-control {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.task-monitoring-view-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 30;
+    display: grid;
+    gap: 4px;
+    width: 168px;
+    padding: 6px;
+    border: 1px solid var(--task-border);
+    border-radius: 12px;
+    background: var(--task-surface);
+    box-shadow: var(--task-shadow);
+    animation: taskMonitoringViewMenuEnter 140ms ease-out;
+}
+
+.task-monitoring-view-menu[hidden] {
+    display: none;
+}
+
+.task-monitoring-search-control {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.task-monitoring-search-field {
+    width: 0;
+    min-width: 0;
+    margin-right: 0;
+    overflow: hidden;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(8px);
+    transition: width 200ms ease, margin-right 200ms ease, opacity 160ms ease, transform 200ms ease,
+        visibility 0s linear 200ms;
+}
+
+.task-monitoring-search-control.is-open .task-monitoring-search-field {
+    width: 240px;
+    margin-right: 8px;
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(0);
+    transition-delay: 0s;
+}
+
+.task-monitoring-search-field input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--task-border);
+    border-radius: 12px;
+    color: var(--task-text);
+    background: var(--task-surface);
+}
+
+.task-monitoring-search-field input::placeholder {
+    color: #9ba0ae;
+}
+
+.task-monitoring-search-field input:focus {
+    border-color: var(--task-primary);
+    box-shadow: inset 0 0 0 1px var(--task-primary);
+}
+
+@keyframes taskMonitoringViewMenuEnter {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .task-monitoring-view-menu {
+        animation: none;
+    }
+
+    .task-monitoring-search-field {
+        transition: none;
+    }
 }
 
 .task-monitoring-board-heading {
@@ -64,19 +198,13 @@
     color: #9ba0ae;
 }
 
-.task-monitoring-view-switcher {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    margin: -2px 0 18px;
-}
-
 .task-monitoring-view-button {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 7px;
     min-height: 36px;
+    width: 100%;
     padding: 7px 12px;
     border: 1px solid transparent;
     border-radius: 10px;
@@ -1353,6 +1481,11 @@ body[data-task-page="tasks"] .task-monitoring-column {
 }
 
 @media (max-width: 680px) {
+    .task-monitoring-toolbar-tools:has(.task-monitoring-search-control.is-open) .task-monitoring-view-menu {
+        right: auto;
+        left: 0;
+    }
+
     [data-task-summary].is-list .task-monitoring-list-heading {
         display: none;
     }
