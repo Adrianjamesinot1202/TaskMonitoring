@@ -490,10 +490,21 @@ body.is-module-ready #appModuleContent {
     display: flex;
     align-items: center;
     gap: 10px;
+    margin-bottom: 8px;
+}
+
+.task-monitoring-profile-copy-wrap {
+    min-width: 0;
+}
+
+#appLogout:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .task-monitoring-avatar {
     display: grid;
+    flex-shrink: 0;
     width: 38px;
     height: 38px;
     border-radius: 50%;
@@ -505,6 +516,9 @@ body.is-module-ready #appModuleContent {
 }
 
 .task-monitoring-profile-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     margin: 0;
     color: #ffffff;
     font-size: 13px;
@@ -735,10 +749,17 @@ body.is-module-ready #appModuleContent {
         }
 
     .task-monitoring-brand-copy,
-        .task-monitoring-sidebar-footer,
+        .task-monitoring-profile,
         .task-monitoring-nav-label,
         .task-monitoring-nav-item.is-disabled {
             display: none;
+        }
+
+    .task-monitoring-sidebar-footer {
+            position: absolute;
+            top: 2px;
+            right: 12px;
+            padding: 0;
         }
 
     .task-monitoring-nav {

@@ -5,6 +5,7 @@
 var dashboardNotepadNotes = [];
 var dashboardNotepadDraft = '';
 var dashboardNotepadStorageReady = true;
+var dashboardNoteScope = document.body.getAttribute('data-note-scope');
 
 //===================================================================================================
 // BIND EVENTS
@@ -122,9 +123,8 @@ function dashboard_notepad_summary() {
         var notepad = document.getElementById('taskMonitoringNotepad');
 
         try {
-            // Keep the original draft key so notes written before the list was added survive.
-            dashboardNotepadDraft = window.localStorage.getItem('taskMonitoringNotepadDraft') || '';
-            var savedNotes = JSON.parse(window.localStorage.getItem('taskMonitoringNotepadNotes') || '[]');
+            dashboardNotepadDraft = window.localStorage.getItem('taskMonitoringNotepadDraft' + dashboardNoteScope) || '';
+            var savedNotes = JSON.parse(window.localStorage.getItem('taskMonitoringNotepadNotes' + dashboardNoteScope) || '[]');
 
             if (!Array.isArray(savedNotes) || !savedNotes.every(function (note) { return typeof note === 'string'; })) {
                 throw new Error('Invalid browser notes');
@@ -181,8 +181,8 @@ function dashboard_notepad_save() {
     }
 
     try {
-        window.localStorage.setItem('taskMonitoringNotepadNotes', JSON.stringify(dashboardNotepadNotes));
-        window.localStorage.setItem('taskMonitoringNotepadDraft', notepad.value);
+        window.localStorage.setItem('taskMonitoringNotepadNotes' + dashboardNoteScope, JSON.stringify(dashboardNotepadNotes));
+        window.localStorage.setItem('taskMonitoringNotepadDraft' + dashboardNoteScope, notepad.value);
         storageStatus.textContent = '';
     } catch (storageError) {
         storageStatus.textContent = 'Unable to save. Copy your notes before leaving.';

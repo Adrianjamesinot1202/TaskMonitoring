@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/auth-helpers.php';
+
+$authCsrfToken = auth_guest_page();
 header('Content-Type: text/html; charset=utf-8');
 $authAssetVersion = (new DateTime())->format('YmdHis');
 ?>
@@ -30,7 +33,8 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
                 <h1 id="authTitle">Welcome back</h1>
                 <p>Log in to your workspace.</p>
             </header>
-            <form class="auth-form" id="authLoginForm" method="post" data-auth-form="login">
+            <form class="auth-form" id="authLoginForm" method="post" action="actions/login.php" data-auth-form="login">
+                <input type="hidden" name="csrf_token" value="<?php echo $authCsrfToken; ?>">
                 <div class="auth-field">
                     <label for="authEmail">Email address</label>
                     <input id="authEmail" name="Email" type="email" placeholder="you@example.com" maxlength="254" autocomplete="username" required>
@@ -47,7 +51,7 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
             </form>
             <p class="auth-footer">Don't have an account? <a href="signup-main.php">Sign up</a></p>
         </section>
-        <noscript><p class="auth-script-notice">Enable JavaScript to try the form preview.</p></noscript>
+        <noscript><p class="auth-script-notice">Enable JavaScript to continue.</p></noscript>
     </main>
     <div class="app-process-loader" id="loadingOverlay" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
         <div class="app-module-loader-content">

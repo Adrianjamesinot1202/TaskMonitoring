@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/auth-helpers.php';
+
+$authCsrfToken = auth_guest_page();
 header('Content-Type: text/html; charset=utf-8');
 $authAssetVersion = (new DateTime())->format('YmdHis');
 ?>
@@ -30,7 +33,8 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
                 <h1 id="authTitle">Create your account</h1>
                 <p>A little more organized, every day.</p>
             </header>
-            <form class="auth-form" id="authSignupForm" method="post" data-auth-form="signup">
+            <form class="auth-form" id="authSignupForm" method="post" action="actions/signup.php" data-auth-form="signup">
+                <input type="hidden" name="csrf_token" value="<?php echo $authCsrfToken; ?>">
                 <div class="auth-field">
                     <label for="authName">Full name</label>
                     <input id="authName" name="FullName" type="text" placeholder="Your name" maxlength="100" autocomplete="name" required>
@@ -58,7 +62,7 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
             </form>
             <p class="auth-footer">Already have an account? <a href="login-main.php">Log in</a></p>
         </section>
-        <noscript><p class="auth-script-notice">Enable JavaScript to try the form preview.</p></noscript>
+        <noscript><p class="auth-script-notice">Enable JavaScript to continue.</p></noscript>
     </main>
     <div class="app-process-loader" id="loadingOverlay" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
         <div class="app-module-loader-content">

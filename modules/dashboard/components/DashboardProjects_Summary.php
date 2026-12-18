@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 3) . '/check_session.php';
+
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <header class="task-monitoring-widget-header">

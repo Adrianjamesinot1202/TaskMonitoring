@@ -2,8 +2,14 @@
 // BIND EVENTS
 //===================================================================================================
 
-bindEvent('submit.authPreview', '[data-auth-form]', function () {
-    auth_submit_preview(this);
+bindEvent('submit.auth', '[data-auth-form]', function () {
+    auth_submit(this);
+});
+
+$(document).ready(function () {
+    if (document.getElementById('authLoginForm') && window.location.hash) {
+        auth_confirmation_notice();
+    }
 });
 
 bindEvent('click.authPasswordVisibility', '[data-auth-toggle]', function () {
@@ -32,7 +38,24 @@ function auth_toggle_password(button) {
 // ALL FUNCTIONS RELATED TO AUTH
 //===================================================================================================
 
-function auth_submit_preview(form) {
+/** Clear the email confirmation fragment. Only password login creates a PHP session here. */
+function auth_confirmation_notice() {
+    var params = new URLSearchParams(window.location.hash.slice(1));
+    if (!params.has('access_token') && !params.has('error')) {
+        return;
+    }
+
+    window.history.replaceState(null, '', window.location.pathname);
+    if (params.has('error')) {
+        showMessage('This confirmation link is invalid or has expired.', 'warning');
+    } else {
+        showToast('You can now log in with your email and password.', 'info');
+    }
+}
+
+/** Send only login and signup to the server. Password recovery remains a preview. */
+function auth_submit(form) {
+    var operation = form.getAttribute('data-auth-form');
     var passwordInput = form.querySelector('[data-auth-password]');
     var confirmationInput = form.querySelector('[data-auth-confirm]');
 
@@ -44,5 +67,35 @@ function auth_submit_preview(form) {
         return;
     }
 
-    showToast('Design preview only. Authentication will be connected later.', 'info');
+    if (operation !== 'login' && operation !== 'signup') {
+        showToast('Password recovery is not available yet.', 'info');
+        return;
+    }
+
+    var submit = form.querySelector('[type="submit"]');
+    if (submit.disabled) {
+        return;
+    }
+
+    submit.disabled = true;
+    startProcessLoader();
+    $.ajax({
+        url: form.action,
+        type: 'POST',
+        data: $(form).serialize(),
+        dataType: 'json'
+    }).done(function (response) {
+        handleAjaxResponse(response, function (result) {
+            if (result.data && result.data.confirmEmail) {
+                form.reset();
+                form.hidden = true;
+                document.getElementById('authTitle').textContent = 'Check your email';
+                document.querySelector('.auth-heading p').textContent = result.msg;
+                return;
+            }
+            window.location.replace('../../index.php');
+        }, 'select');
+    }).fail(handleAjaxError).always(function () {
+        submit.disabled = false;
+    });
 }

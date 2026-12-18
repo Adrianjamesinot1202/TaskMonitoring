@@ -48,6 +48,10 @@
     line-height: 1.7;
 }
 
+.auth-form[hidden] {
+    display: none;
+}
+
 .auth-form {
     display: grid;
     gap: 18px;

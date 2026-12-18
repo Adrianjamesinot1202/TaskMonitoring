@@ -6,6 +6,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
+require_once dirname(__DIR__, 2) . '/check_session.php';
+
 header('Content-Type: text/html; charset=utf-8');
 
 date_default_timezone_set('Asia/Manila');
@@ -44,10 +46,10 @@ $tasksToday = new DateTimeImmutable('today');
         <span
             class="task-monitoring-user-avatar"
             role="img"
-            aria-label="User profile: AJ"
-            title="AJ"
+            aria-label="User profile: <?php echo $appDisplayName; ?>"
+            title="<?php echo $appDisplayName; ?>"
         >
-            AJ
+            <?php echo $appInitials; ?>
         </span>
     </div>
 </header>

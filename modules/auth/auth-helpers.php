@@ -1,0 +1,198 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__, 2) . '/app-helpers.php';
+require_once dirname(__DIR__, 2) . '/config/connection.php';
+
+/** Keep Supabase tokens in PHP and send only the session cookie to the browser. */
+function auth_start_session(): void
+{
+    session_name('TaskMonitorSession');
+    session_start([
+        'use_only_cookies' => true,
+        'use_strict_mode' => true,
+        'cookie_httponly' => true,
+        'cookie_samesite' => 'Lax',
+        'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    ]);
+
+    $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
+    header('Cache-Control: no-store');
+}
+
+/** Require the token issued with this form or workspace page. */
+function auth_check_post(): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        header('Allow: POST');
+        http_response_code(405);
+        app_json_response(405, 'warning', 'Use POST for this request.');
+    }
+
+    $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        http_response_code(403);
+        app_json_response(403, 'warning', 'Please refresh the page before trying again.');
+    }
+}
+
+/** Resolve the Auth endpoint from the same pooler project used by the task database. */
+function auth_settings(): array
+{
+    $path = dirname(__DIR__, 2) . '/config/connection.local.php';
+    $settings = is_file($path) ? require $path : [];
+    $username = task_monitoring_database_setting('SUPABASE_DB_USER', $settings['username'] ?? '');
+    $key = task_monitoring_database_setting('SUPABASE_PUBLISHABLE_KEY', $settings['publishable_key'] ?? '');
+
+    if (!preg_match('/^postgres\.([a-z0-9]+)$/D', $username, $match)
+        || !preg_match('/^sb_publishable_[a-zA-Z0-9_-]+$/D', $key)) {
+        throw new AppValidationException('Sign-in is unavailable. Check the Supabase project and publishable key settings.');
+    }
+
+    return ['https://' . $match[1] . '.supabase.co/auth/v1/', $key];
+}
+
+/** Call a fixed Supabase Auth operation over HTTPS without exposing upstream errors or tokens. */
+function auth_request(string $operation, array $payload, ?string $accessToken = null): array
+{
+    [$url, $key] = auth_settings();
+    $headers = ['Content-Type: application/json', 'apikey: ' . $key];
+    if ($accessToken !== null) {
+        $headers[] = 'Authorization: Bearer ' . $accessToken;
+    }
+
+    $request = curl_init($url . $operation);
+    curl_setopt_array($request, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode((object)$payload, JSON_THROW_ON_ERROR),
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 15,
+    ]);
+
+    $body = curl_exec($request);
+    $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+    curl_close($request);
+
+    if ($body === false || $status >= 500) {
+        throw new RuntimeException('Supabase Auth is unavailable (HTTP ' . $status . ').');
+    }
+
+    $result = $body === '' ? [] : json_decode($body, true, 32, JSON_THROW_ON_ERROR);
+    if ($status < 200 || $status >= 300) {
+        if ($status === 429) {
+            throw new AppValidationException('Too many attempts. Please wait a moment and try again.');
+        }
+
+        $message = match ($result['error_code'] ?? '') {
+            'email_not_confirmed' => 'Confirm your email before logging in.',
+            'weak_password' => 'Please choose a stronger password.',
+            'signup_disabled', 'email_provider_disabled' => 'Email signup is currently disabled.',
+            'email_address_invalid' => 'Enter a valid email address.',
+            'user_already_exists', 'email_exists' => 'Check your email or try logging in.',
+            default => $operation === 'token?grant_type=password'
+                ? 'Incorrect email or password.'
+                : 'Unable to complete this request. Please try again.',
+        };
+        throw new AppValidationException($message);
+    }
+
+    return $result;
+}
+
+/** Accept identity only from a successful server-to-server token response. */
+function auth_store_session(array $result): void
+{
+    $id = $result['user']['id'] ?? '';
+    if (!is_string($id) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD', $id)
+        || empty($result['access_token']) || empty($result['refresh_token'])
+        || empty($result['expires_in']) || (isset($_SESSION['user_id']) && $_SESSION['user_id'] !== $id)) {
+        throw new RuntimeException('Invalid Supabase Auth session.');
+    }
+
+    $_SESSION['user_id'] = $id;
+    $_SESSION['access_token'] = $result['access_token'];
+    $_SESSION['refresh_token'] = $result['refresh_token'];
+    $_SESSION['expires_at'] = time() + (int)$result['expires_in'];
+}
+
+/** Start a fresh login and read the display name created by the dbprofile trigger. */
+function auth_login(array $result): void
+{
+    $stmt = task_monitoring_database_connection()->prepare(
+        'SELECT full_name FROM public.dbprofile WHERE user_id = ?'
+    );
+    $stmt->execute([$result['user']['id']]);
+    $name = trim((string)$stmt->fetchColumn());
+    if ($name === '') {
+        $name = explode('@', $result['user']['email'] ?? '')[0] ?: 'User';
+    }
+
+    session_regenerate_id(true);
+    $_SESSION = ['csrf_token' => bin2hex(random_bytes(32))];
+    auth_store_session($result);
+    $parts = preg_split('/\s+/u', $name);
+    $initials = mb_substr($parts[0], 0, 1);
+    if (count($parts) > 1) {
+        $initials .= mb_substr(end($parts), 0, 1);
+    }
+    $_SESSION['name'] = $name;
+    $_SESSION['initials'] = mb_strtoupper($initials);
+}
+
+/** Refresh under the PHP session lock so parallel module requests share one token exchange. */
+function auth_signed_in(): bool
+{
+    if (empty($_SESSION['user_id'])) {
+        return false;
+    }
+    if ($_SESSION['expires_at'] > time() + 30) {
+        return true;
+    }
+
+    try {
+        $result = auth_request('token?grant_type=refresh_token', [
+            'refresh_token' => $_SESSION['refresh_token'],
+        ]);
+        auth_store_session($result);
+        return true;
+    } catch (Throwable $exception) {
+        $_SESSION = ['csrf_token' => bin2hex(random_bytes(32))];
+        return false;
+    }
+}
+
+/** Send an already signed-in visitor back to the workspace. */
+function auth_guest_page(): string
+{
+    auth_start_session();
+    if (auth_signed_in()) {
+        header('Location: ../../index.php');
+        exit;
+    }
+    $token = $_SESSION['csrf_token'];
+    session_write_close();
+    return $token;
+}
+
+/** Validate the shared email and password fields without modifying the password. */
+function auth_credentials(): array
+{
+    auth_start_session();
+    auth_check_post();
+    if (auth_signed_in()) {
+        throw new AppValidationException('You are already signed in. Refresh this page.');
+    }
+
+    $email = is_string($_POST['Email'] ?? null) ? trim($_POST['Email']) : '';
+    $password = $_POST['Password'] ?? '';
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new AppValidationException('Enter a valid email address.');
+    }
+    if (!is_string($password) || $password === '' || !mb_check_encoding($password, 'UTF-8')) {
+        throw new AppValidationException('Enter your password.');
+    }
+
+    return ['email' => $email, 'password' => $password];
+}

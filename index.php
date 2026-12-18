@@ -1,12 +1,14 @@
 <?php
 declare(strict_types=1);
 
-session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'use_strict_mode' => true]);
-if (!isset($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-$appCsrfToken = $_SESSION['csrf_token'];
-session_write_close();
+define('APP_WORKSPACE_PAGE', true);
+require_once __DIR__ . '/check_session.php';
+
+// Only the former local test account keeps the original browser note keys.
+$appLocalConfig = is_file(__DIR__ . '/config/connection.local.php')
+    ? require __DIR__ . '/config/connection.local.php' : [];
+$appLegacyOwner = getenv('SUPABASE_TASK_USER_ID') ?: ($appLocalConfig['task_user_id'] ?? '');
+$appNoteScope = $appLegacyOwner === $taskMonitoringUserID ? '' : ':' . $taskMonitoringUserID;
 
 date_default_timezone_set('Asia/Manila');
 
@@ -30,7 +32,7 @@ $appToday = new DateTimeImmutable('today');
     <link rel="stylesheet" href="modules/projects/style/projects-style.css?v=<?php echo filemtime(__DIR__ . '/modules/projects/style/projects-style.css'); ?>">
     <link rel="stylesheet" href="modules/calendar/style/calendar-style.css?v=<?php echo filemtime(__DIR__ . '/modules/calendar/style/calendar-style.css'); ?>">
 </head>
-<body data-task-page="dashboard">
+<body data-task-page="dashboard" data-note-scope="<?php echo $appNoteScope; ?>">
     <div class="task-monitoring-app">
         <aside class="task-monitoring-sidebar" aria-label="Primary navigation">
             <div>
@@ -80,11 +82,17 @@ $appToday = new DateTimeImmutable('today');
 
             <div class="task-monitoring-sidebar-footer">
                 <div class="task-monitoring-profile">
-                    <div class="task-monitoring-avatar">AJ</div>
+                    <div class="task-monitoring-avatar"><?php echo $appInitials; ?></div>
                     <div class="task-monitoring-profile-copy-wrap">
-                        <p class="task-monitoring-profile-name">My workspace</p>
+                        <p class="task-monitoring-profile-name"><?php echo $appDisplayName; ?></p>
                     </div>
                 </div>
+                <button type="button" class="task-monitoring-nav-item" id="appLogout" aria-label="Log out" title="Log out">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"></path>
+                    </svg>
+                    <span>Log out</span>
+                </button>
             </div>
         </aside>
 

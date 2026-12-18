@@ -44,6 +44,30 @@ if (typeof window.bindEvent !== 'function') {
 //===================================================================================================
 
 if (typeof window.jQuery === 'function') {
+    if (document.getElementById('appModuleContent')) {
+        $.ajaxPrefilter(function (options, originalOptions, xhr) {
+            if (!options.crossDomain && options.type.toUpperCase() === 'POST') {
+                xhr.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'));
+            }
+        });
+
+        $(document).on('ajaxError.appSession', function (event, xhr) {
+            if (xhr.status === 401) {
+                window.location.replace('modules/auth/login-main.php');
+            }
+        });
+
+        $(window).on('pageshow.appSession', function (event) {
+            if (event.originalEvent.persisted) {
+                window.location.reload();
+            }
+        });
+    }
+
+    bindEvent('click.appLogout', '#appLogout', function () {
+        app_logout();
+    });
+
     $(document).ready(function () {
         if (document.getElementById('appModuleContent')) {
             app_module_load(app_module_from_location(), false);
@@ -107,6 +131,16 @@ if (typeof window.jQuery === 'function') {
 //===================================================================================================
 // SHARED FUNCTIONS
 //===================================================================================================
+
+/** End the current session and leave the workspace. */
+function app_logout() {
+    startProcessLoader();
+    $.post('modules/auth/actions/logout.php', {}).done(function (response) {
+        handleAjaxResponse(response, function () {
+            window.location.replace('modules/auth/login-main.php');
+        }, 'select');
+    }).fail(handleAjaxError);
+}
 
 /** Wait for Bootstrap's transition to finish before another modal uses its backdrop or focus trap. */
 function app_modal_transition(modal, visible) {

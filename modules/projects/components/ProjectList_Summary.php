@@ -7,7 +7,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
-require_once dirname(__DIR__, 3) . '/app-helpers.php';
+require_once dirname(__DIR__, 3) . '/check_session.php';
 
 header('Content-Type: text/html; charset=utf-8');
 date_default_timezone_set('Asia/Manila');

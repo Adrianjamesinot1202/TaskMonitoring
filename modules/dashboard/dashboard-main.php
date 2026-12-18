@@ -6,6 +6,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
+require_once dirname(__DIR__, 2) . '/check_session.php';
+
 header('Content-Type: text/html; charset=utf-8');
 
 date_default_timezone_set('Asia/Manila');
@@ -14,7 +16,7 @@ $dashboardToday = new DateTimeImmutable('today');
 ?>
 <header class="task-monitoring-topbar">
     <div class="task-monitoring-heading">
-        <h1>Good day, AJ</h1>
+        <h1>Good day, <?php echo $appDisplayName; ?></h1>
         <p><?php echo $dashboardToday->format('l, F j, Y'); ?></p>
     </div>
     <div class="task-monitoring-topbar-actions">
@@ -25,7 +27,7 @@ $dashboardToday = new DateTimeImmutable('today');
             </svg>
             <span class="task-monitoring-notification-dot" aria-hidden="true"></span>
         </button>
-        <span class="task-monitoring-user-avatar" role="img" aria-label="User profile: AJ" title="AJ">AJ</span>
+        <span class="task-monitoring-user-avatar" role="img" aria-label="User profile: <?php echo $appDisplayName; ?>" title="<?php echo $appDisplayName; ?>"><?php echo $appInitials; ?></span>
     </div>
 </header>
 
