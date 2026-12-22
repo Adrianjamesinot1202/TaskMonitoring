@@ -87,7 +87,7 @@
 
 .projects-filter.is-active {
   color: var(--task-primary);
-  border-color: #dddffd;
+  border-color: var(--task-primary-border);
   background: var(--task-primary-soft);
 }
 

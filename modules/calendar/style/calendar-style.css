@@ -49,7 +49,7 @@
 }
 
 .calendar-pickers select:hover {
-    border-color: #cbd0ec;
+    border-color: var(--task-primary-border);
     background: var(--task-surface-soft);
 }
 
