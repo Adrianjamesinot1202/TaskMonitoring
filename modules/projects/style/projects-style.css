@@ -69,13 +69,14 @@
 }
 
 .projects-filter {
-  padding: 10px 14px;
+  min-height: var(--task-button-height);
+  padding: 5px 10px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--task-button-radius);
   color: var(--task-muted);
   background: transparent;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   transition: color 160ms ease, background 160ms ease;
 }
 
@@ -96,9 +97,10 @@
   gap: 9px;
   width: 240px;
   max-width: 100%;
-  padding: 10px 13px;
+  min-height: var(--task-button-height);
+  padding: 5px 10px;
   border: 1px solid var(--task-border);
-  border-radius: 11px;
+  border-radius: var(--task-button-radius);
   color: #9299aa;
   background: var(--task-surface);
 }
@@ -325,7 +327,7 @@
   padding: 7px;
   place-items: center;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--task-button-radius);
   color: #9299aa;
   background: transparent;
 }
@@ -381,7 +383,7 @@
   flex-shrink: 0;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--task-button-radius);
   color: var(--task-muted);
   background: transparent;
 }
@@ -499,11 +501,7 @@
 }
 
 .projects-panel-header .task-monitoring-primary-button {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 11px;
-  box-shadow: none;
+  padding: 5px 10px;
 }
 
 .projects-task-filters {
@@ -512,7 +510,7 @@
 }
 
 .projects-task-filters .projects-filter {
-  padding: 8px 10px;
+  padding: 5px 10px;
   font-size: 11px;
 }
 
@@ -745,11 +743,7 @@
 
 .projects-invite-button {
   width: calc(100% - 44px);
-  min-height: 37px;
   margin: 0 22px 23px;
-  padding: 0 8px;
-  border-radius: 9px;
-  font-size: 11px;
 }
 
 .projects-sidebar-summary {
@@ -864,13 +858,11 @@
     gap: 2px;
   }
   .projects-filter {
-    padding: 9px 10px;
+    padding: 5px 8px;
     font-size: 11px;
   }
   .projects-toolbar .task-monitoring-primary-button {
-    min-height: 40px;
-    padding: 0 12px;
-    font-size: 12px;
+    padding: 5px 10px;
   }
   .projects-detail-heading {
     align-items: flex-start;

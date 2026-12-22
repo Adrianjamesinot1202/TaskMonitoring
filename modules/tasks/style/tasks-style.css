@@ -34,11 +34,11 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    height: 42px;
-    min-width: 42px;
-    padding: 0 10px;
+    height: var(--task-button-height);
+    min-width: var(--task-button-height);
+    padding: 0 8px;
     border: 1px solid var(--task-border);
-    border-radius: 12px;
+    border-radius: var(--task-button-radius);
     color: var(--task-muted);
     background: var(--task-surface);
 }
@@ -52,8 +52,8 @@
 
 .task-monitoring-control-button svg {
     display: block;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
 .task-monitoring-control-button svg[hidden] {
@@ -80,7 +80,7 @@
     width: 168px;
     padding: 6px;
     border: 1px solid var(--task-border);
-    border-radius: 12px;
+    border-radius: 8px;
     background: var(--task-surface);
     box-shadow: var(--task-shadow);
     animation: taskMonitoringViewMenuEnter 140ms ease-out;
@@ -120,12 +120,13 @@
 .task-monitoring-search-field input {
     width: 100%;
     min-width: 0;
-    height: 42px;
+    height: var(--task-button-height);
     padding: 0 12px;
     border: 1px solid var(--task-border);
-    border-radius: 12px;
+    border-radius: var(--task-button-radius);
     color: var(--task-text);
     background: var(--task-surface);
+    font-size: 13px;
 }
 
 .task-monitoring-search-field input::placeholder {
@@ -176,9 +177,9 @@
 .task-monitoring-search svg {
     position: absolute;
     top: 50%;
-    left: 14px;
-    width: 17px;
-    height: 17px;
+    left: 10px;
+    width: 15px;
+    height: 15px;
     color: #9096a7;
     transform: translateY(-50%);
     pointer-events: none;
@@ -186,12 +187,13 @@
 
 .task-monitoring-search input {
     width: 100%;
-    height: 42px;
-    padding: 0 14px 0 40px;
+    height: var(--task-button-height);
+    padding: 0 12px 0 32px;
     border: 1px solid var(--task-border);
-    border-radius: 12px;
+    border-radius: var(--task-button-radius);
     color: var(--task-text);
     background: var(--task-surface);
+    font-size: 13px;
 }
 
 .task-monitoring-search input::placeholder {
@@ -203,11 +205,11 @@
     align-items: center;
     justify-content: flex-start;
     gap: 7px;
-    min-height: 36px;
+    min-height: var(--task-button-height);
     width: 100%;
-    padding: 7px 12px;
+    padding: 5px 9px;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--task-button-radius);
     color: var(--task-muted);
     background: transparent;
     font-size: 12px;
@@ -251,8 +253,8 @@
     top: 0;
     left: 0;
     z-index: -1;
-    border-radius: 9px;
-    background: var(--task-primary);
+    border-radius: var(--task-button-radius);
+    background: var(--task-primary-soft);
     opacity: 0;
     pointer-events: none;
     transition: transform 180ms ease, width 180ms ease, height 180ms ease;
@@ -595,23 +597,23 @@
     margin-bottom: 14px;
     padding: 5px;
     border: 1px solid var(--task-border);
-    border-radius: 13px;
+    border-radius: 8px;
     background: #ffffff;
 }
 
 .task-monitoring-tab {
-    min-height: 38px;
+    min-height: var(--task-button-height);
     padding: 0 10px;
-    border-radius: 9px;
+    border-radius: var(--task-button-radius);
     color: var(--task-muted);
     background: transparent;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .task-monitoring-tab.is-active {
-    color: #ffffff;
-    background: var(--task-primary);
+    color: var(--task-primary-dark);
+    background: var(--task-primary-soft);
 }
 
 .task-monitoring-board {
@@ -748,13 +750,13 @@ body[data-task-page="tasks"] .task-monitoring-column {
 
 .task-monitoring-load-button {
     min-height: 32px;
-    padding: 0 11px;
+    padding: 0 9px;
     border: 1px solid var(--task-border);
-    border-radius: 9px;
+    border-radius: var(--task-button-radius);
     color: #555d70;
     background: var(--task-surface);
-    font-size: 10px;
-    font-weight: 750;
+    font-size: 11px;
+    font-weight: 600;
 }
 
 .task-monitoring-load-button:hover {
@@ -865,7 +867,7 @@ body[data-task-page="tasks"] .task-monitoring-column {
     width: 28px;
     height: 28px;
     padding: 0;
-    border-radius: 8px;
+    border-radius: var(--task-button-radius);
     place-items: center;
     color: #8b91a0;
     background: transparent;
@@ -996,12 +998,12 @@ body[data-task-page="tasks"] .task-monitoring-column {
 
 .task-monitoring-card-action {
     min-height: 28px;
-    padding: 0 9px;
-    border-radius: 8px;
+    padding: 0 7px;
+    border-radius: var(--task-button-radius);
     color: #606779;
     background: #f3f4f8;
-    font-size: 9px;
-    font-weight: 750;
+    font-size: 10px;
+    font-weight: 600;
 }
 
 .task-monitoring-card-action:hover {
@@ -1269,15 +1271,20 @@ body[data-task-page="tasks"] .task-monitoring-column {
 
 .task-monitoring-modal-close {
     display: grid;
-    width: 34px;
-    height: 34px;
+    width: var(--task-button-height);
+    height: var(--task-button-height);
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--task-button-radius);
     place-items: center;
     color: #777d8e;
-    background: #f3f4f7;
+    background: transparent;
     font-size: 20px;
     line-height: 1;
+}
+
+.task-monitoring-modal-close:hover {
+    color: var(--task-text);
+    background: var(--task-surface-soft);
 }
 
 .task-monitoring-form-body {
@@ -1420,8 +1427,8 @@ body[data-task-page="tasks"] .task-monitoring-column {
 .task-monitoring-modal-footer {
     display: flex;
     justify-content: flex-end;
-    gap: 9px;
-    padding: 17px 24px 23px;
+    gap: 8px;
+    padding: 14px 24px 16px;
     border-top: 1px solid var(--task-border);
     background: #fafbfc;
 }

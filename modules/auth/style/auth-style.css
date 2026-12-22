@@ -145,9 +145,8 @@
 
 .auth-submit {
     width: 100%;
-    min-height: 44px;
+    min-height: max(36px, var(--task-button-height));
     margin-top: 2px;
-    font-size: 12px;
 }
 
 .auth-footer {

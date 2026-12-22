@@ -22,6 +22,14 @@
     --task-radius-large: 24px;
     --task-radius-medium: 16px;
     --task-radius-small: 11px;
+    --task-button-height: 34px;
+    --task-button-radius: 6px;
+}
+
+@media (pointer: coarse) {
+    :root {
+        --task-button-height: 40px;
+    }
 }
 
 * {
@@ -555,8 +563,8 @@ body.is-module-ready #appModuleContent {
     position: relative;
     overflow: hidden;
     display: grid;
-    width: 42px;
-    height: 42px;
+    width: var(--task-button-height);
+    height: var(--task-button-height);
     flex-shrink: 0;
     border: 2px solid #ffffff;
     border-radius: 50%;
@@ -613,10 +621,6 @@ body.is-module-ready #appModuleContent {
 .app-profile-upload-button {
     display: inline-flex;
     align-items: center;
-    min-height: 34px;
-    padding: 6px 11px;
-    border-radius: 8px;
-    font-size: 12px;
     cursor: pointer;
 }
 
@@ -691,9 +695,10 @@ body.is-module-ready #appModuleContent {
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 10px 11px;
+    min-height: var(--task-button-height);
+    padding: 5px 9px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--task-button-radius);
     color: var(--task-text);
     background: transparent;
     font-size: 13px;
@@ -751,24 +756,29 @@ body.is-module-ready #appModuleContent {
 .task-monitoring-icon-button {
     position: relative;
     display: grid;
-    width: 42px;
-    height: 42px;
+    width: var(--task-button-height);
+    height: var(--task-button-height);
     border: 1px solid var(--task-border);
-    border-radius: 12px;
+    border-radius: var(--task-button-radius);
     place-items: center;
     color: #4c5467;
     background: var(--task-surface);
 }
 
 .task-monitoring-icon-button svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
+}
+
+.task-monitoring-icon-button:hover {
+    background: var(--task-surface-soft);
+    border-color: #cfd3e2;
 }
 
 .task-monitoring-notification-dot {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 5px;
+    right: 5px;
     width: 7px;
     height: 7px;
     border: 2px solid #ffffff;
@@ -781,17 +791,19 @@ body.is-module-ready #appModuleContent {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 42px;
-    padding: 0 17px;
-    border-radius: 12px;
-    font-weight: 700;
+    gap: 6px;
+    min-height: var(--task-button-height);
+    padding: 5px 12px;
+    border-radius: var(--task-button-radius);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
 }
 
 .task-monitoring-primary-button {
     color: #ffffff;
     background: var(--task-primary);
-    box-shadow: 0 10px 22px rgba(91, 92, 226, 0.22);
+    border: 1px solid transparent;
 }
 
 .task-monitoring-primary-button:hover {
@@ -800,15 +812,20 @@ body.is-module-ready #appModuleContent {
 
 .task-monitoring-primary-button svg,
 .task-monitoring-secondary-button svg {
-    width: 17px;
-    height: 17px;
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
 }
 
 .task-monitoring-secondary-button {
     border: 1px solid var(--task-border);
     color: var(--task-text);
     background: #ffffff;
-    box-shadow: none;
+}
+
+.task-monitoring-secondary-button:hover {
+    background: var(--task-surface-soft);
+    border-color: #cfd3e2;
 }
 
 .task-monitoring-visually-hidden {
@@ -951,15 +968,8 @@ body.is-module-ready #appModuleContent {
             gap: 8px;
         }
 
-    .task-monitoring-topbar-actions .task-monitoring-icon-button,
-        .task-monitoring-user-avatar {
-            width: 38px;
-            height: 38px;
-        }
-
     .task-monitoring-toolbar-actions .task-monitoring-primary-button {
             gap: 5px;
-            padding: 0 12px;
-            font-size: 12px;
+            padding: 5px 10px;
         }
 }
