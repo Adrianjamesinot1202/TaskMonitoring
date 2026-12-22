@@ -148,3 +148,134 @@ function app_handle_exception(Throwable $exception, ?PDO $connection = null): vo
         $connection
     );
 }
+
+// File uploads and Supabase Storage
+
+/** Validate a PHP upload using the calling module's description, size and extension/MIME restrictions. */
+function app_validate_upload(array $file, array $rules): array
+{
+    $description = $rules['description'];
+    $maxMB = $rules['max_mb'];
+    $extensions = $rules['accept_extensions'];
+    $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+
+    if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
+        throw new AppValidationException($description . ' exceeds the upload size limit.');
+    }
+    if ($error !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null)
+        || !is_uploaded_file($file['tmp_name']) || !is_string($file['name'] ?? null)) {
+        throw new AppValidationException('Unable to upload ' . $description . '. Choose the file again.');
+    }
+
+    $size = filesize($file['tmp_name']);
+    if ($size === false || $size === 0 || $size > $maxMB * 1024 * 1024) {
+        throw new AppValidationException($description . ' must be between 1 byte and ' . $maxMB . ' MB.');
+    }
+
+    $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    if (!isset($extensions[$extension]) || !in_array($mime, $extensions[$extension], true)) {
+        throw new AppValidationException($description . ' must be one of these file types: ' . implode(', ', array_keys($extensions)) . '.');
+    }
+
+    if (in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) {
+        $image = @getimagesize($file['tmp_name']);
+        if (!$image || $image['mime'] !== $mime) {
+            throw new AppValidationException($description . ' is not a valid image.');
+        }
+        if (isset($rules['max_image_pixels']) && $image[0] * $image[1] > $rules['max_image_pixels']) {
+            throw new AppValidationException($description . ' has dimensions that are too large.');
+        }
+    }
+
+    return ['extension' => $extension, 'mime' => $mime, 'size' => $size];
+}
+
+/** Send an authenticated request to a fixed Storage bucket and object path. */
+function app_storage_request(string $method, string $bucket, string $path, string $token, ?string $mime = null, ?string $file = null): array
+{
+    require_once __DIR__ . '/config/connection.php';
+    [$projectURL, $key] = task_monitoring_supabase_api_settings();
+    if (!preg_match('/^[a-zA-Z0-9_-]+$/D', $bucket)
+        || !preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_.-]+)+$~D', $path)
+        || preg_match('~(?:^|/)\.{1,2}(?:/|$)~', $path)) {
+        throw new RuntimeException('Invalid storage object path.');
+    }
+
+    $route = $method === 'GET' ? '/object/authenticated/' : '/object/';
+    $object = implode('/', array_map('rawurlencode', explode('/', $path)));
+    $url = $projectURL . '/storage/v1' . $route . rawurlencode($bucket) . '/' . $object;
+    $headers = ['apikey: ' . $key, 'Authorization: Bearer ' . $token];
+    $request = curl_init($url);
+
+    $options = [
+        CURLOPT_CUSTOMREQUEST => $method,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 45,
+    ];
+    $stream = null;
+
+    if ($file !== null) {
+        $stream = fopen($file, 'rb');
+        if (!$stream) {
+            curl_close($request);
+            throw new RuntimeException('Unable to read the uploaded file.');
+        }
+        $headers[] = 'Content-Type: ' . $mime;
+        $headers[] = 'x-upsert: false';
+        $options[CURLOPT_UPLOAD] = true;
+        $options[CURLOPT_INFILE] = $stream;
+        $options[CURLOPT_INFILESIZE] = filesize($file);
+    }
+
+    try {
+        $options[CURLOPT_HTTPHEADER] = $headers;
+        curl_setopt_array($request, $options);
+        $body = curl_exec($request);
+        $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+        $type = curl_getinfo($request, CURLINFO_CONTENT_TYPE);
+
+        if ($body === false || $status < 200 || $status >= 300) {
+            throw new RuntimeException('Supabase Storage request failed (HTTP ' . $status . ').');
+        }
+
+        return ['body' => $body, 'mime' => $type];
+    } finally {
+        if (is_resource($stream)) {
+            fclose($stream);
+        }
+        curl_close($request);
+    }
+}
+
+/** Upload one validated file with a generated filename; return its permanent Storage object path. */
+function app_upload_file(array $file, string $bucket, string $folder, string $token, array $rules): array
+{
+    $validated = app_validate_upload($file, $rules);
+    $path = $folder . '/' . bin2hex(random_bytes(16)) . '.' . $validated['extension'];
+    try {
+        app_storage_request('POST', $bucket, $path, $token, $validated['mime'], $file['tmp_name']);
+    } catch (Throwable $e) {
+        // A timed-out upload may have completed remotely. Try to remove its unique object.
+        try {
+            app_delete_uploaded_file($bucket, $path, $token);
+        } catch (Throwable $cleanupError) {
+            error_log('Unable to clean up an unsuccessful upload.');
+        }
+        throw $e;
+    }
+
+    return [
+        'path' => $path,
+        'mime' => $validated['mime'],
+        'size' => $validated['size'],
+        'original_name' => basename($file['name']),
+    ];
+}
+
+/** Delete a previously uploaded object after the caller has committed its database change. */
+function app_delete_uploaded_file(string $bucket, string $path, string $token): void
+{
+    app_storage_request('DELETE', $bucket, $path, $token);
+}

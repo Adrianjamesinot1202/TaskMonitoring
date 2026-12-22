@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 define('APP_WORKSPACE_PAGE', true);
 require_once __DIR__ . '/check_session.php';
+$appVersion = require __DIR__ . '/config/app-version.php';
 
 // Only the former local test account keeps the original browser note keys.
 $appLocalConfig = is_file(__DIR__ . '/config/connection.local.php')
@@ -81,18 +82,7 @@ $appToday = new DateTimeImmutable('today');
             </div>
 
             <div class="task-monitoring-sidebar-footer">
-                <div class="task-monitoring-profile">
-                    <div class="task-monitoring-avatar"><?php echo $appInitials; ?></div>
-                    <div class="task-monitoring-profile-copy-wrap">
-                        <p class="task-monitoring-profile-name"><?php echo $appDisplayName; ?></p>
-                    </div>
-                </div>
-                <button type="button" class="task-monitoring-nav-item" id="appLogout" aria-label="Log out" title="Log out">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"></path>
-                    </svg>
-                    <span>Log out</span>
-                </button>
+                <span class="app-version-label" title="Task Monitor version <?php echo $appVersion; ?>">v<?php echo $appVersion; ?></span>
             </div>
         </aside>
 
@@ -270,6 +260,32 @@ $appToday = new DateTimeImmutable('today');
         </div>
     </div>
 
+    <div
+        class="modal fade app-shared-modal"
+        id="appProfileModal"
+        tabindex="-1"
+        aria-hidden="true"
+        aria-labelledby="appProfileTitle"
+        data-bs-backdrop="static"
+        data-bs-keyboard="false"
+    >
+        <div class="modal-dialog modal-dialog-centered">
+            <section class="modal-content task-monitoring-modal">
+                <header class="task-monitoring-modal-header">
+                    <h2 id="appProfileTitle">Update profile</h2>
+                    <button class="task-monitoring-modal-close" type="button" aria-label="Close profile" data-app-profile-close>&times;</button>
+                </header>
+                <form id="appProfileForm" autocomplete="off" enctype="multipart/form-data">
+                    <div class="task-monitoring-form-body" id="appProfileFields"></div>
+                    <div class="task-monitoring-modal-footer">
+                        <button class="task-monitoring-secondary-button" type="button" data-app-profile-close>Cancel</button>
+                        <button class="task-monitoring-primary-button" type="submit" id="appProfileSave" disabled>Save changes</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+
     <div class="app-process-loader" id="loadingOverlay" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
         <div class="app-module-loader-content">
             <span class="app-module-loader-spinner" aria-hidden="true"></span>
@@ -354,6 +370,10 @@ $appToday = new DateTimeImmutable('today');
     <script
         defer
         src="assets/script/notifications-script.js?v=<?php echo (new DateTime())->format('YmdHis'); ?>"
+    ></script>
+    <script
+        defer
+        src="modules/auth/script/profile-script.js?v=<?php echo (new DateTime())->format('YmdHis'); ?>"
     ></script>
     <script
         defer

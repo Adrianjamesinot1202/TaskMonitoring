@@ -39,17 +39,13 @@ function auth_check_post(): void
 /** Resolve the Auth endpoint from the same pooler project used by the task database. */
 function auth_settings(): array
 {
-    $path = dirname(__DIR__, 2) . '/config/connection.local.php';
-    $settings = is_file($path) ? require $path : [];
-    $username = task_monitoring_database_setting('SUPABASE_DB_USER', $settings['username'] ?? '');
-    $key = task_monitoring_database_setting('SUPABASE_PUBLISHABLE_KEY', $settings['publishable_key'] ?? '');
-
-    if (!preg_match('/^postgres\.([a-z0-9]+)$/D', $username, $match)
-        || !preg_match('/^sb_publishable_[a-zA-Z0-9_-]+$/D', $key)) {
+    try {
+        [$url, $key] = task_monitoring_supabase_api_settings();
+    } catch (RuntimeException $exception) {
         throw new AppValidationException('Sign-in is unavailable. Check the Supabase project and publishable key settings.');
     }
 
-    return ['https://' . $match[1] . '.supabase.co/auth/v1/', $key];
+    return [$url . '/auth/v1/', $key];
 }
 
 /** Call a fixed Supabase Auth operation over HTTPS without exposing upstream errors or tokens. */
@@ -121,10 +117,11 @@ function auth_store_session(array $result): void
 function auth_login(array $result): void
 {
     $stmt = task_monitoring_database_connection()->prepare(
-        'SELECT full_name FROM public.dbprofile WHERE user_id = ?'
+        'SELECT full_name, avatar_url FROM public.dbprofile WHERE user_id = ?'
     );
     $stmt->execute([$result['user']['id']]);
-    $name = trim((string)$stmt->fetchColumn());
+    $profile = $stmt->fetch() ?: [];
+    $name = trim((string)($profile['full_name'] ?? ''));
     if ($name === '') {
         $name = explode('@', $result['user']['email'] ?? '')[0] ?: 'User';
     }
@@ -132,7 +129,42 @@ function auth_login(array $result): void
     session_regenerate_id(true);
     $_SESSION = ['csrf_token' => bin2hex(random_bytes(32))];
     auth_store_session($result);
-    $parts = preg_split('/\s+/u', $name);
+    auth_set_profile_name($name);
+    $_SESSION['avatar_path'] = auth_profile_avatar_path($profile['avatar_url'] ?? null, $result['user']['id']);
+}
+
+/** Accept only a profile picture stored inside this user's Storage folder. */
+function auth_profile_avatar_path(?string $path, string $userID): ?string
+{
+    if ($path !== null && preg_match(
+        '/^' . preg_quote($userID, '/') . '\/[a-f0-9]{32}\.(jpg|jpeg|png|webp)$/D',
+        $path
+    )) {
+        return $path;
+    }
+
+    return null;
+}
+
+/** Build the local authenticated picture URL with a cache-busting image version. */
+function auth_profile_avatar_url(?string $path): string
+{
+    if ($path === null) {
+        return '';
+    }
+
+    return 'modules/auth/actions/profile_picture.php?v=' . hash('sha256', $path);
+}
+
+/** Keep the session's display name and initials in sync after login or profile editing. */
+function auth_set_profile_name(string $name): void
+{
+    $parts = preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY);
+    if (!$parts) {
+        $name = 'User';
+        $parts = [$name];
+    }
+
     $initials = mb_substr($parts[0], 0, 1);
     if (count($parts) > 1) {
         $initials .= mb_substr(end($parts), 0, 1);

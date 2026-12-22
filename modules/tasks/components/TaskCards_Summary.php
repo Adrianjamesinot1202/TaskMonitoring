@@ -389,7 +389,7 @@ $taskMonitoringInitialCardLimit = 3;
                             </div>
                             <footer class="task-monitoring-card-footer">
                                 <span class="task-monitoring-assignee">
-                                    <span class="task-monitoring-assignee-avatar"><?php echo $appInitials; ?></span>
+                                    <span class="task-monitoring-assignee-avatar"><?php require dirname(__DIR__, 2) . '/auth/profile-avatar.php'; ?></span>
                                     You
                                 </span>
                                 <span

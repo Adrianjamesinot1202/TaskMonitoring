@@ -144,3 +144,19 @@ function task_monitoring_database_setting(string $settingName, string $fallback)
     return trim($settingValue);
 }
 
+/** Resolve the project URL and publishable key shared by Supabase API requests. */
+function task_monitoring_supabase_api_settings(): array
+{
+    $path = __DIR__ . '/connection.local.php';
+    $settings = is_file($path) ? require $path : [];
+    $username = task_monitoring_database_setting('SUPABASE_DB_USER', $settings['username'] ?? '');
+    $key = task_monitoring_database_setting('SUPABASE_PUBLISHABLE_KEY', $settings['publishable_key'] ?? '');
+
+    if (!preg_match('/^postgres\.([a-z0-9]+)$/D', $username, $match)
+        || !preg_match('/^sb_publishable_[a-zA-Z0-9_-]+$/D', $key)) {
+        throw new RuntimeException('Supabase API settings are incomplete.');
+    }
+
+    return ['https://' . $match[1] . '.supabase.co', $key];
+}
+

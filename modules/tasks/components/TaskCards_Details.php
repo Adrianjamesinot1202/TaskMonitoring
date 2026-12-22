@@ -149,7 +149,7 @@ if ($taskMonitoringDueDateValue !== '') {
             <article class="task-monitoring-details-item">
                 <span>Assigned to</span>
                 <strong class="task-monitoring-details-assignee">
-                    <span class="task-monitoring-assignee-avatar"><?php echo $appInitials; ?></span>
+                    <span class="task-monitoring-assignee-avatar"><?php require dirname(__DIR__, 2) . '/auth/profile-avatar.php'; ?></span>
                     You
                 </strong>
             </article>

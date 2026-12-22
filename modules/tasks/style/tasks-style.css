@@ -974,6 +974,8 @@ body[data-task-page="tasks"] .task-monitoring-column {
 }
 
 .task-monitoring-assignee-avatar {
+    position: relative;
+    overflow: hidden;
     display: grid;
     width: 25px;
     height: 25px;

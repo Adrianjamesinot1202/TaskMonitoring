@@ -16,7 +16,7 @@ $dashboardToday = new DateTimeImmutable('today');
 ?>
 <header class="task-monitoring-topbar">
     <div class="task-monitoring-heading">
-        <h1>Good day, <?php echo $appDisplayName; ?></h1>
+        <h1 data-app-profile-greeting>Good day, <?php echo $appDisplayName; ?></h1>
         <p><?php echo $dashboardToday->format('l, F j, Y'); ?></p>
     </div>
     <div class="task-monitoring-topbar-actions">
@@ -27,7 +27,7 @@ $dashboardToday = new DateTimeImmutable('today');
             </svg>
             <span class="task-monitoring-notification-dot" aria-hidden="true"></span>
         </button>
-        <span class="task-monitoring-user-avatar" role="img" aria-label="User profile: <?php echo $appDisplayName; ?>" title="<?php echo $appDisplayName; ?>"><?php echo $appInitials; ?></span>
+        <?php require dirname(__DIR__) . '/auth/profile-menu.php'; ?>
     </div>
 </header>
 

@@ -30,7 +30,7 @@ $calendarToday = new DateTimeImmutable('today');
             </svg>
             <span class="task-monitoring-notification-dot" aria-hidden="true"></span>
         </button>
-        <span class="task-monitoring-user-avatar" role="img" aria-label="User profile: <?php echo $appDisplayName; ?>" title="<?php echo $appDisplayName; ?>"><?php echo $appInitials; ?></span>
+        <?php require dirname(__DIR__) . '/auth/profile-menu.php'; ?>
     </div>
 </header>
 
