@@ -31,6 +31,7 @@ try {
         FILTER_VALIDATE_INT,
         ['options' => ['min_range' => 0]]
     );
+    $projectID = projects_id($input['ProjectID'] ?? '0', true);
     $title = normalize_html_entities($input['TaskTitle'] ?? '', true);
     $descriptionContent = tasks_description_content(trim($_POST['TaskDescription'] ?? ''));
     $description = $descriptionContent['value'];
@@ -80,6 +81,7 @@ try {
 
     $conn = task_monitoring_database_connection();
     $conn->beginTransaction();
+    [$scope, $scopeValue] = tasks_record_scope($conn, $projectID, $taskMonitoringUserID, 'write');
 
     $stmt = $conn->prepare('SELECT 1 FROM auth.users WHERE id = ?');
     $stmt->execute([$taskMonitoringUserID]);
@@ -88,8 +90,8 @@ try {
     }
 
     if ($taskID > 0) {
-        $stmt = $conn->prepare('SELECT id FROM public.dbtasks WHERE id = ? AND user_id = ? FOR UPDATE');
-        $stmt->execute([$taskID, $taskMonitoringUserID]);
+        $stmt = $conn->prepare("SELECT id FROM public.dbtasks WHERE id = ? AND $scope FOR UPDATE");
+        $stmt->execute([$taskID, $scopeValue]);
         if (!$stmt->fetchColumn()) {
             throw new AppValidationException('Task not found. Refresh the list and try again.');
         }
@@ -103,7 +105,7 @@ try {
                 category = ?,
                 priority = ?
             WHERE id = ?
-              AND user_id = ?
+              AND $scope
             RETURNING id
         ");
         $stmt->execute([
@@ -114,7 +116,7 @@ try {
             $category,
             $priority,
             $taskID,
-            $taskMonitoringUserID
+            $scopeValue
         ]);
     } else {
         $stmt = $conn->prepare("
@@ -125,9 +127,10 @@ try {
                 status,
                 due_date,
                 category,
-                priority
+                priority,
+                project_id
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
         ");
         $stmt->execute([
@@ -137,10 +140,12 @@ try {
             $status,
             $dueDate,
             $category,
-            $priority
+            $priority,
+            $projectID > 0 ? $projectID : null
         ]);
     }
     $savedTaskID = $stmt->fetchColumn();
+    $stmt->closeCursor();
     $conn->commit();
 
     app_json_response(

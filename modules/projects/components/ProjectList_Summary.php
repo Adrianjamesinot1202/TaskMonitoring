@@ -1,23 +1,22 @@
 <?php
 declare(strict_types=1);
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-    http_response_code(405);
-    header('Allow: POST');
-    exit;
-}
-
 require_once dirname(__DIR__, 3) . '/check_session.php';
+require_once dirname(__DIR__, 3) . '/config/connection.php';
+require_once dirname(__DIR__) . '/projects-helpers.php';
 
 header('Content-Type: text/html; charset=utf-8');
-date_default_timezone_set('Asia/Manila');
 
-$projectsToday = new DateTimeImmutable('today');
-$projectsSamples = require dirname(__DIR__) . '/projects-preview.php';
+try {
+    $conn = task_monitoring_database_connection();
+    $stmt = projects_list($conn, $taskMonitoringUserID);
+} catch (Throwable $e) {
+    app_handle_exception($e);
+}
 ?>
 <div class="projects-table-scroll">
     <table class="projects-table">
-        <caption class="task-monitoring-visually-hidden">Projects. Select a project name to open its tasks and collaborators.</caption>
+        <caption class="task-monitoring-visually-hidden">Projects. Select a project to open its tasks and collaborators.</caption>
         <thead>
             <tr>
                 <th scope="col">Project</th>
@@ -28,39 +27,40 @@ $projectsSamples = require dirname(__DIR__) . '/projects-preview.php';
             </tr>
         </thead>
         <tbody>
-            <?php foreach ($projectsSamples as $projectsID => $projectsSample) {
-                $projectsCompleted = 0;
-
-                foreach ($projectsSample['tasks'] as $projectsTask) {
-                    if ($projectsTask['status'] === 'complete') {
-                        $projectsCompleted++;
-                    }
-                }
-
-                $projectsTotal = count($projectsSample['tasks']);
-                $projectsProgress = (int) round($projectsCompleted / $projectsTotal * 100);
-                $projectsDueDate = $projectsToday->modify(sprintf('%+d days', $projectsSample['due_days']));
+            <?php while ($project = $stmt->fetch()) {
+                $id = (string)$project['id'];
+                $completed = (int)$project['completed_tasks'];
+                $total = (int)$project['total_tasks'];
+                $progress = $total ? (int)round($completed / $total * 100) : 0;
+                [$statusKey, $statusLabel] = projects_status_display($project['status']);
+                $dueDate = $project['due_date'] ? new DateTimeImmutable($project['due_date']) : null;
             ?>
-                <tr data-projects-row data-projects-state="<?php echo normalize_html_entities($projectsSample['status']); ?>">
+                <tr data-projects-row data-projects-state="<?php echo $statusKey; ?>">
                     <td>
-                        <button class="projects-name-button" type="button" data-projects-open="<?php echo normalize_html_entities($projectsID); ?>">
-                            <span class="projects-symbol is-<?php echo normalize_html_entities($projectsSample['accent']); ?>" aria-hidden="true"><?php echo normalize_html_entities($projectsSample['initials']); ?></span>
+                        <button class="projects-name-button" type="button" data-projects-open="<?php echo $id; ?>">
+                            <span class="projects-symbol is-violet" aria-hidden="true"><?php echo normalize_html_entities(projects_initials($project['title'])); ?></span>
                             <span>
-                                <strong class="projects-name"><?php echo normalize_html_entities($projectsSample['title']); ?></strong>
-                                <span class="projects-category"><?php echo normalize_html_entities($projectsSample['category']); ?></span>
+                                <strong class="projects-name"><?php echo normalize_html_entities($project['title']); ?></strong>
+                                <span class="projects-category"><?php echo normalize_html_entities($project['category']); ?></span>
                             </span>
                         </button>
                     </td>
-                    <td><span class="projects-status is-<?php echo normalize_html_entities($projectsSample['status']); ?>"><?php echo normalize_html_entities($projectsSample['label']); ?></span></td>
+                    <td><span class="projects-status is-<?php echo $statusKey; ?>"><?php echo $statusLabel; ?></span></td>
                     <td>
                         <div class="projects-list-progress">
-                            <span><?php echo $projectsCompleted; ?> / <?php echo $projectsTotal; ?> tasks <strong><?php echo $projectsProgress; ?>%</strong></span>
-                            <progress class="projects-progress" value="<?php echo $projectsCompleted; ?>" max="<?php echo $projectsTotal; ?>" aria-label="<?php echo normalize_html_entities($projectsSample['title']); ?> task progress"><?php echo $projectsProgress; ?>%</progress>
+                            <span><?php echo $completed; ?> / <?php echo $total; ?> tasks <strong><?php echo $progress; ?>%</strong></span>
+                            <progress class="projects-progress" value="<?php echo $completed; ?>" max="<?php echo max(1, $total); ?>" aria-label="Task progress"><?php echo $progress; ?>%</progress>
                         </div>
                     </td>
-                    <td><time datetime="<?php echo $projectsDueDate->format('Y-m-d'); ?>"><?php echo $projectsDueDate->format('M j, Y'); ?></time></td>
                     <td>
-                        <button class="projects-open-button" type="button" data-projects-open="<?php echo normalize_html_entities($projectsID); ?>" aria-label="Open <?php echo normalize_html_entities($projectsSample['title']); ?>">
+                        <?php if ($dueDate) { ?>
+                            <time datetime="<?php echo $dueDate->format('Y-m-d'); ?>"><?php echo $dueDate->format('M j, Y'); ?></time>
+                        <?php } else { ?>
+                            &mdash;
+                        <?php } ?>
+                    </td>
+                    <td>
+                        <button class="projects-open-button" type="button" data-projects-open="<?php echo $id; ?>" aria-label="Open <?php echo normalize_html_entities($project['title']); ?>">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg>
                         </button>
                     </td>
@@ -70,8 +70,9 @@ $projectsSamples = require dirname(__DIR__) . '/projects-preview.php';
     </table>
 </div>
 <div class="projects-empty" id="projectsEmpty" hidden>
-    <h3>No matching projects</h3>
-    <p>Try another name or change the status filter.</p>
+    <h3 id="projectsEmptyTitle">No matching projects</h3>
+    <p id="projectsEmptyText">Try another name or change the status filter.</p>
     <button class="task-monitoring-secondary-button" id="btnProjectsReset" type="button">Clear filters</button>
+    <button class="task-monitoring-secondary-button" id="btnProjectsEmptyNew" type="button" data-projects-new hidden>Create project</button>
 </div>
 <p class="projects-results" id="projectsResults" role="status" aria-live="polite" aria-atomic="true"></p>

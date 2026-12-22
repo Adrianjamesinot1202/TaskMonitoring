@@ -25,7 +25,7 @@ try {
             priority AS \"Priority\",
             estimate_minutes
         FROM public.dbtasks
-        WHERE user_id = ?
+        WHERE user_id = ? AND project_id IS NULL
         ORDER BY status, sort_order, id
     ");
     $stmt->execute([$taskMonitoringUserID]);

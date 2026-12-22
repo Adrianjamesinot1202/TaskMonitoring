@@ -474,6 +474,7 @@ function tasks_view(taskCard) {
 
     $.post('modules/tasks/components/TaskCards_Details.php', {
         TaskID: taskCard.getAttribute('data-task-id'),
+        ProjectID: taskCard.getAttribute('data-project-id') || '0',
         csrf_token: $('meta[name="csrf-token"]').attr('content')
     }, function (html) {
         detailsContainer.html(html);
@@ -493,13 +494,14 @@ function tasks_view(taskCard) {
     });
 }
 
-function tasks_open_add(dueDate) {
+function tasks_open_add(dueDate, projectID) {
     var form = document.getElementById('taskMonitoringForm');
     var modal = document.getElementById('taskMonitoringModal');
     var dueDateInput = document.getElementById('taskMonitoringDueDate');
 
     taskMonitoringLastFocusedElement = document.activeElement;
     form.reset();
+    document.getElementById('taskMonitoringProjectID').value = projectID || '0';
     tasks_description_set('');
     document.getElementById('btnTaskMonitoringDelete').hidden = true;
     form.setAttribute('operation', '0');
@@ -528,6 +530,7 @@ function tasks_open_edit(taskCard) {
     document.getElementById('btnTaskMonitoringDelete').hidden = false;
     form.setAttribute('operation', '1');
     form.setAttribute('recID', taskCard.getAttribute('data-task-id'));
+    document.getElementById('taskMonitoringProjectID').value = taskCard.getAttribute('data-project-id') || '0';
     document.getElementById('taskMonitoringModalTitle').textContent = 'Edit task';
     document.getElementById('taskMonitoringSubmitText').textContent = 'Update Task';
     document.getElementById('taskMonitoringTitle').value = taskCard.getAttribute('data-title') || '';
@@ -549,7 +552,9 @@ function tasks_open_edit(taskCard) {
 function tasks_refresh(dueDate) {
     var calendar = document.getElementById('calendarSummaryContainer');
 
-    if (calendar) {
+    if (document.getElementById('projectsDetailView') && !document.getElementById('projectsDetailView').hidden) {
+        projects_refresh_detail();
+    } else if (calendar) {
         calendar_summary(dueDate || calendar.dataset.selectedDate);
     } else if (document.getElementById('taskMonitoringSummaryContainer')) {
         tasks_summary();
@@ -600,6 +605,7 @@ function tasks_delete(taskID) {
         timeout: 20000,
         data: {
             TaskID: taskID,
+            ProjectID: document.getElementById('taskMonitoringProjectID').value || '0',
             csrf_token: $('meta[name="csrf-token"]').attr('content')
         }
     }).done(function (response) {
@@ -936,6 +942,7 @@ function tasks_move_card(taskCard, targetStatus, animateCompletion = false) {
             timeout: 20000,
             data: {
                 TaskID: taskCard.getAttribute('data-task-id'),
+                ProjectID: taskCard.getAttribute('data-project-id') || '0',
                 TaskStatus: status,
                 csrf_token: $('meta[name="csrf-token"]').attr('content')
             }

@@ -124,6 +124,7 @@ $appToday = new DateTimeImmutable('today');
 
                 <form id="taskMonitoringForm" operation="0" recID="" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($appCsrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                    <input type="hidden" id="taskMonitoringProjectID" name="ProjectID" value="0">
                     <div class="task-monitoring-form-body">
                         <div class="task-monitoring-field">
                             <label for="taskMonitoringTitle">Task title <span>*</span></label>
@@ -257,6 +258,84 @@ $appToday = new DateTimeImmutable('today');
     >
         <div class="modal-dialog modal-dialog-centered">
             <div class="task-monitoring-details-container" id="taskMonitoringDetailsContainer"></div>
+        </div>
+    </div>
+
+    <div class="modal fade app-shared-modal projects-editor-modal" id="projectsModal" tabindex="-1" aria-hidden="true" aria-labelledby="projectsModalTitle" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <section class="modal-content task-monitoring-modal">
+                <header class="task-monitoring-modal-header">
+                    <h2 id="projectsModalTitle">New project</h2>
+                    <button class="task-monitoring-modal-close" type="button" aria-label="Close project form" data-projects-close>&times;</button>
+                </header>
+                <form id="projectsForm" autocomplete="off">
+                    <input type="hidden" name="ProjectID" id="projectsFormID" value="0">
+                    <div class="task-monitoring-form-body">
+                        <div class="task-monitoring-field">
+                            <label for="projectsFormTitle">Project name <span>*</span></label>
+                            <input id="projectsFormTitle" name="ProjectTitle" maxlength="150" required>
+                        </div>
+                        <div class="task-monitoring-field">
+                            <label for="projectsFormDescription">Description</label>
+                            <textarea id="projectsFormDescription" name="ProjectDescription" maxlength="2000" rows="3"></textarea>
+                        </div>
+                        <div class="task-monitoring-form-row">
+                            <div class="task-monitoring-field">
+                                <label for="projectsFormCategory">Category</label>
+                                <input id="projectsFormCategory" name="ProjectCategory" maxlength="80" placeholder="General">
+                            </div>
+                            <div class="task-monitoring-field">
+                                <label for="projectsFormDueDate">Due date</label>
+                                <input id="projectsFormDueDate" name="ProjectDueDate" type="date">
+                            </div>
+                        </div>
+                        <div class="task-monitoring-field">
+                            <label for="projectsFormStatus">Status</label>
+                            <select id="projectsFormStatus" name="ProjectStatus">
+                                <option value="PLANNING">Planning</option>
+                                <option value="ONGOING">In progress</option>
+                                <option value="COMPLETED">Complete</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="task-monitoring-modal-footer">
+                        <button class="task-monitoring-secondary-button projects-delete-button" id="btnDeleteProject" type="button" hidden>Delete project</button>
+                        <button class="task-monitoring-secondary-button" type="button" data-projects-close>Cancel</button>
+                        <button class="task-monitoring-primary-button" type="submit">Save project</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <div class="modal fade app-shared-modal" id="projectsMemberModal" tabindex="-1" aria-hidden="true" aria-labelledby="projectsMemberTitle" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <section class="modal-content task-monitoring-modal">
+                <header class="task-monitoring-modal-header">
+                    <h2 id="projectsMemberTitle">Add collaborator</h2>
+                    <button class="task-monitoring-modal-close" type="button" aria-label="Close collaborator form" data-projects-member-close>&times;</button>
+                </header>
+                <form id="projectsMemberForm" autocomplete="off">
+                    <input type="hidden" name="ProjectID" id="projectsMemberProjectID">
+                    <div class="task-monitoring-form-body">
+                        <div class="task-monitoring-field">
+                            <label for="projectsMemberAccount">Username or email <span>*</span></label>
+                            <input id="projectsMemberAccount" name="Account" maxlength="254" placeholder="Registered account" required>
+                        </div>
+                        <div class="task-monitoring-field">
+                            <label for="projectsMemberRole">Role</label>
+                            <select id="projectsMemberRole" name="Role">
+                                <option value="COLLABORATOR">Collaborator (can edit tasks)</option>
+                                <option value="VIEWER">Viewer (read only)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="task-monitoring-modal-footer">
+                        <button class="task-monitoring-secondary-button" type="button" data-projects-member-close>Cancel</button>
+                        <button class="task-monitoring-primary-button" type="submit">Save access</button>
+                    </div>
+                </form>
+            </section>
         </div>
     </div>
 

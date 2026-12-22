@@ -50,7 +50,6 @@ $projectsToday = new DateTimeImmutable('today');
                 <span>Complete</span>
                 <strong data-projects-metric="complete">&mdash;</strong>
             </div>
-            <p class="projects-preview-label">Design preview <span>Sample projects</span></p>
         </div>
 
         <div class="projects-toolbar">
@@ -58,7 +57,7 @@ $projectsToday = new DateTimeImmutable('today');
                 <h2 id="projectsWorkspaceTitle">My projects</h2>
                 <p>Choose a project to see its tasks and collaborators.</p>
             </div>
-            <button class="task-monitoring-primary-button" type="button" data-prototype-action="Create project">
+            <button class="task-monitoring-primary-button" type="button" data-projects-new>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                     <path d="M12 5v14M5 12h14"></path>
                 </svg>

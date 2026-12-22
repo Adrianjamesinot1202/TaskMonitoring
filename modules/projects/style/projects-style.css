@@ -19,7 +19,7 @@
   border-left: 1px solid var(--task-border);
 }
 
-.projects-metric > span, .projects-preview-label {
+.projects-metric > span {
   color: var(--task-muted);
   font-size: 12px;
 }
@@ -29,19 +29,6 @@
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.04em;
-}
-
-.projects-preview-label {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0 24px;
-  text-align: right;
-}
-
-.projects-preview-label span {
-  color: #8b91a0;
-  font-size: 11px;
 }
 
 .projects-toolbar,
@@ -378,6 +365,58 @@
 
 .projects-detail-header {
   margin-bottom: 24px;
+}
+
+.projects-detail-actions,
+.projects-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.projects-action-button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  color: var(--task-muted);
+  background: transparent;
+}
+
+.projects-action-button:hover {
+  color: var(--task-primary);
+  background: var(--task-primary-soft);
+}
+
+.projects-action-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.projects-member-details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.projects-member-remove:hover,
+.projects-delete-button {
+  color: var(--task-late);
+}
+
+.projects-delete-button {
+  margin-right: auto;
+}
+
+#btnDeleteProject[hidden] {
+  display: none;
+}
+
+.projects-editor-modal {
+  --bs-modal-width: 540px;
 }
 
 .projects-detail-heading {
@@ -746,13 +785,6 @@
   margin: 0;
 }
 
-.projects-collaborators-preview {
-  margin: 0;
-  padding: 0 22px 18px;
-  color: #9299aa;
-  font-size: 10px;
-}
-
 .projects-empty {
   padding: 65px 20px;
   border: 1px solid var(--task-border);
@@ -809,15 +841,6 @@
   }
   .projects-overview {
     flex-wrap: wrap;
-  }
-  .projects-preview-label {
-    display: flex;
-    flex-basis: 100%;
-    gap: 8px;
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--task-border);
-    text-align: left;
   }
 }
 @media (max-width: 640px) {

@@ -37,7 +37,7 @@ try {
     $stmt = $conn->prepare("
         SELECT id, title, description, status, due_date, category, priority
         FROM public.dbtasks
-        WHERE user_id = ?
+        WHERE user_id = ? AND project_id IS NULL
           AND due_date BETWEEN ? AND ?
         ORDER BY due_date, (status = 'COMPLETED'), sort_order, id
     ");

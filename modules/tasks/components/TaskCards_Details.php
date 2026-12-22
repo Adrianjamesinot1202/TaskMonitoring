@@ -22,6 +22,9 @@ try {
     }
 
     $conn = task_monitoring_database_connection();
+    $projectID = projects_id($_POST['ProjectID'] ?? '0', true);
+    [$scope, $scopeValue, $memberRole] = tasks_record_scope($conn, $projectID, $taskMonitoringUserID);
+    $taskCanEdit = $memberRole !== 'VIEWER';
     $stmt = $conn->prepare("
         SELECT
             title,
@@ -30,15 +33,22 @@ try {
             due_date,
             category,
             priority,
-            estimate_minutes
+            estimate_minutes,
+            user_id
         FROM public.dbtasks
         WHERE id = ?
-          AND user_id = ?
+          AND $scope
     ");
-    $stmt->execute([$taskMonitoringTaskID, $taskMonitoringUserID]);
+    $stmt->execute([$taskMonitoringTaskID, $scopeValue]);
     $task = $stmt->fetch();
     if (!$task) {
         throw new AppValidationException('Task not found. Refresh the list and try again.');
+    }
+    $taskCreator = $task['user_id'] === $taskMonitoringUserID ? 'You' : 'Project member';
+    if ($projectID > 0 && $task['user_id'] !== $taskMonitoringUserID) {
+        $stmt = $conn->prepare("SELECT COALESCE(NULLIF(full_name, ''), NULLIF(username, ''), 'Project member') FROM public.dbprofile WHERE user_id = ?");
+        $stmt->execute([$task['user_id']]);
+        $taskCreator = $stmt->fetchColumn() ?: 'Project member';
     }
 } catch (Throwable $e) {
     http_response_code(404);
@@ -147,10 +157,12 @@ if ($taskMonitoringDueDateValue !== '') {
                 <strong><?php echo normalize_html_entities($taskMonitoringEstimate); ?></strong>
             </article>
             <article class="task-monitoring-details-item">
-                <span>Assigned to</span>
+                <span><?php echo $projectID > 0 ? 'Created by' : 'Assigned to'; ?></span>
                 <strong class="task-monitoring-details-assignee">
-                    <span class="task-monitoring-assignee-avatar"><?php require dirname(__DIR__, 2) . '/auth/profile-avatar.php'; ?></span>
-                    You
+                    <?php if ($taskCreator === 'You') { ?>
+                        <span class="task-monitoring-assignee-avatar"><?php require dirname(__DIR__, 2) . '/auth/profile-avatar.php'; ?></span>
+                    <?php } ?>
+                    <?php echo normalize_html_entities($taskCreator); ?>
                 </strong>
             </article>
             <article class="task-monitoring-details-item">
@@ -170,6 +182,7 @@ if ($taskMonitoringDueDateValue !== '') {
         >
             Close
         </button>
+        <?php if ($taskCanEdit) { ?>
         <button
             class="task-monitoring-primary-button"
             type="button"
@@ -177,5 +190,6 @@ if ($taskMonitoringDueDateValue !== '') {
         >
             Edit task
         </button>
+        <?php } ?>
     </footer>
 </section>

@@ -1,6 +1,19 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/projects/projects-helpers.php';
+
+/** Restrict personal tasks to their owner and project tasks to authorized project members. */
+function tasks_record_scope(PDO $conn, int $projectID, string $userID, string $permission = 'read'): array
+{
+    if ($projectID > 0) {
+        $project = projects_require_access($conn, $projectID, $userID, $permission);
+        return ['project_id = ?', $projectID, $project['member_role']];
+    }
+
+    return ['user_id = ? AND project_id IS NULL', $userID, 'OWNER'];
+}
+
 function tasks_description_content(string $description): array {
     if (!str_starts_with($description, '{"format":"task-description",')) {
         return [
