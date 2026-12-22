@@ -1,6 +1,18 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/auth-helpers.php';
+
+auth_handle_recovery_code();
+auth_start_session();
+if (auth_recovery_token() === null) {
+    session_write_close();
+    header('Location: forgot-password-main.php?expired=1', true, 303);
+    exit;
+}
+$authCsrfToken = $_SESSION['csrf_token'];
+session_write_close();
+
 header('Content-Type: text/html; charset=utf-8');
 $authAssetVersion = (new DateTime())->format('YmdHis');
 ?>
@@ -30,7 +42,8 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
                 <h1 id="authTitle">Set a new password</h1>
                 <p>Choose a new password for your account.</p>
             </header>
-            <form class="auth-form" id="authResetPasswordForm" method="post" data-auth-form="reset-password">
+            <form class="auth-form" id="authResetPasswordForm" method="post" action="actions/reset_password.php" data-auth-form="reset-password">
+                <input type="hidden" name="csrf_token" value="<?php echo $authCsrfToken; ?>">
                 <div class="auth-field">
                     <div class="auth-label-row">
                         <label for="authPassword">New password</label>
@@ -50,7 +63,7 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
             </form>
             <p class="auth-footer"><a href="login-main.php">&larr; Back to login</a></p>
         </section>
-        <noscript><p class="auth-script-notice">Enable JavaScript to try the form preview.</p></noscript>
+        <noscript><p class="auth-script-notice">Enable JavaScript to continue.</p></noscript>
     </main>
     <div class="app-process-loader" id="loadingOverlay" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
         <div class="app-module-loader-content">

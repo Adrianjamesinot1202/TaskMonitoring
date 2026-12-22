@@ -13,7 +13,8 @@ function auth_start_session(): void
         'use_strict_mode' => true,
         'cookie_httponly' => true,
         'cookie_samesite' => 'Lax',
-        'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'cookie_secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (bool)getenv('RAILWAY_PUBLIC_DOMAIN'),
     ]);
 
     $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
@@ -49,7 +50,7 @@ function auth_settings(): array
 }
 
 /** Call a fixed Supabase Auth operation over HTTPS without exposing upstream errors or tokens. */
-function auth_request(string $operation, array $payload, ?string $accessToken = null): array
+function auth_request(string $operation, array $payload, ?string $accessToken = null, string $method = 'POST'): array
 {
     [$url, $key] = auth_settings();
     $headers = ['Content-Type: application/json', 'apikey: ' . $key];
@@ -59,7 +60,7 @@ function auth_request(string $operation, array $payload, ?string $accessToken = 
 
     $request = curl_init($url . $operation);
     curl_setopt_array($request, [
-        CURLOPT_POST => true,
+        CURLOPT_CUSTOMREQUEST => $method,
         CURLOPT_POSTFIELDS => json_encode((object)$payload, JSON_THROW_ON_ERROR),
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_RETURNTRANSFER => true,
@@ -86,6 +87,7 @@ function auth_request(string $operation, array $payload, ?string $accessToken = 
             'weak_password' => 'Please choose a stronger password.',
             'signup_disabled', 'email_provider_disabled' => 'Email signup is currently disabled.',
             'email_address_invalid' => 'Enter a valid email address.',
+            'same_password' => 'Choose a password different from your current password.',
             'user_already_exists', 'email_exists' => 'Check your email or try logging in.',
             default => $operation === 'token?grant_type=password'
                 ? 'Incorrect email or password.'
@@ -208,6 +210,16 @@ function auth_guest_page(): string
     return $token;
 }
 
+/** Validate an email address for login, signup, or recovery. */
+function auth_email(mixed $value): string
+{
+    $email = is_string($value) ? trim($value) : '';
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new AppValidationException('Enter a valid email address.');
+    }
+    return $email;
+}
+
 /** Validate the shared email and password fields without modifying the password. */
 function auth_credentials(): array
 {
@@ -217,14 +229,150 @@ function auth_credentials(): array
         throw new AppValidationException('You are already signed in. Refresh this page.');
     }
 
-    $email = is_string($_POST['Email'] ?? null) ? trim($_POST['Email']) : '';
+    $email = auth_email($_POST['Email'] ?? null);
     $password = $_POST['Password'] ?? '';
-    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        throw new AppValidationException('Enter a valid email address.');
-    }
     if (!is_string($password) || $password === '' || !mb_check_encoding($password, 'UTF-8')) {
         throw new AppValidationException('Enter your password.');
     }
 
     return ['email' => $email, 'password' => $password];
+}
+
+/** Validate the profile fields shared by registration and profile management. */
+function auth_profile_fields(array $input): array
+{
+    $fields = ['FirstName' => 'first_name', 'MiddleName' => 'middle_name', 'LastName' => 'last_name'];
+    $profile = [];
+    $nameParts = [];
+
+    foreach ($fields as $field => $column) {
+        $name = $input[$field] ?? '';
+        $label = str_replace('_', ' ', $column);
+        if (!is_string($name) || !mb_check_encoding($name, 'UTF-8')) {
+            throw new AppValidationException('Enter a valid ' . $label . '.');
+        }
+        $name = trim($name);
+        if (mb_strlen($name) > 100 || preg_match('/[\x00-\x1F\x7F]/', $name)) {
+            throw new AppValidationException(ucfirst($label) . ' must be up to 100 characters.');
+        }
+        if ($name !== '' && !preg_match('/\S/u', $name)) {
+            $name = '';
+        }
+        $profile[$column] = $name === '' ? null : $name;
+        if ($name !== '') {
+            $nameParts[] = $name;
+        }
+    }
+    if ($profile['first_name'] === null) {
+        throw new AppValidationException('Enter your first name.');
+    }
+
+    $profile['full_name'] = implode(' ', $nameParts);
+    $username = $input['Username'] ?? '';
+    if (!is_string($username) || !mb_check_encoding($username, 'UTF-8')) {
+        throw new AppValidationException('Enter a valid username.');
+    }
+    $username = trim($username);
+    if (mb_strlen($username) > 30 || preg_match('/[\x00-\x1F\x7F]/', $username)) {
+        throw new AppValidationException('Enter a valid username of up to 30 characters.');
+    }
+    $profile['username'] = $username === '' ? null : $username;
+
+    $birthDate = $input['BirthDate'] ?? '';
+    if (!is_string($birthDate)) {
+        throw new AppValidationException('Enter a valid birthdate.');
+    }
+    if ($birthDate !== '') {
+        $timezone = new DateTimeZone('Asia/Manila');
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $birthDate)
+            ? DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate, $timezone)
+            : false;
+        if (!$date || $date->format('Y-m-d') !== $birthDate || $date->format('Y') === '0000'
+            || $date > new DateTimeImmutable('today', $timezone)) {
+            throw new AppValidationException('Enter a valid birthdate that is not in the future.');
+        }
+    }
+    $profile['birth_date'] = $birthDate === '' ? null : $birthDate;
+    return $profile;
+}
+
+/** Validate a new password and its confirmation for signup and password resets. */
+function auth_new_password(mixed $password, mixed $confirmation): string
+{
+    if (!is_string($password) || !mb_check_encoding($password, 'UTF-8') || mb_strlen($password) < 8) {
+        throw new AppValidationException('Use at least 8 characters for your password.');
+    }
+    if ($password !== $confirmation) {
+        throw new AppValidationException('Passwords do not match.');
+    }
+    return $password;
+}
+
+/** Use the trusted deployed hostname or a local development hostname for the email callback. */
+function auth_recovery_redirect_url(): ?string
+{
+    $railwayDomain = getenv('RAILWAY_PUBLIC_DOMAIN');
+    if (is_string($railwayDomain) && preg_match('/^[a-zA-Z0-9.-]+$/D', $railwayDomain)) {
+        return 'https://' . $railwayDomain . '/modules/auth/login-main.php';
+    }
+
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    if (preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/iD', $host)) {
+        return 'http://' . $host . '/modules/auth/login-main.php';
+    }
+    return null;
+}
+
+/** Exchange the one-time PKCE recovery code using the verifier from the requesting PHP session. */
+function auth_handle_recovery_code(): void
+{
+    if (!array_key_exists('code', $_GET)) {
+        return;
+    }
+
+    auth_start_session();
+    $code = $_GET['code'];
+    $pending = $_SESSION['recovery_request'] ?? [];
+    unset($_SESSION['recovery_request'], $_SESSION['password_recovery']);
+
+    try {
+        if (!is_string($code) || $code === '' || strlen($code) > 1024
+            || empty($pending['verifier']) || ($pending['expires_at'] ?? 0) <= time()) {
+            throw new AppValidationException('The password recovery request is invalid or has expired.');
+        }
+
+        $result = auth_request('token?grant_type=pkce', [
+            'auth_code' => $code,
+            'code_verifier' => $pending['verifier'],
+        ]);
+        if (empty($result['access_token']) || empty($result['user']['id']) || (int)($result['expires_in'] ?? 0) <= 0) {
+            throw new RuntimeException('Invalid password recovery session.');
+        }
+
+        session_regenerate_id(true);
+        $_SESSION = [
+            'csrf_token' => bin2hex(random_bytes(32)),
+            'password_recovery' => [
+                'token' => $result['access_token'],
+                'expires_at' => time() + min(900, (int)$result['expires_in']),
+            ],
+        ];
+        session_write_close();
+        header('Location: reset-password-main.php', true, 303);
+    } catch (Throwable $exception) {
+        session_write_close();
+        header('Location: forgot-password-main.php?expired=1', true, 303);
+    }
+    exit;
+}
+
+/** Return a short-lived recovery token without granting a normal workspace login. */
+function auth_recovery_token(): ?string
+{
+    $recovery = $_SESSION['password_recovery'] ?? [];
+    if (!is_string($recovery['token'] ?? null) || ($recovery['expires_at'] ?? 0) <= time()) {
+        unset($_SESSION['password_recovery']);
+        return null;
+    }
+    return $recovery['token'];
 }

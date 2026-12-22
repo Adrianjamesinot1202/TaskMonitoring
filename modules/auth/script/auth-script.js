@@ -47,13 +47,13 @@ function auth_confirmation_notice() {
 
     window.history.replaceState(null, '', window.location.pathname);
     if (params.has('error')) {
-        showMessage('This confirmation link is invalid or has expired.', 'warning');
+        showMessage('This email link is invalid or has expired.', 'warning');
     } else {
         showToast('You can now log in with your email and password.', 'info');
     }
 }
 
-/** Send only login and signup to the server. Password recovery remains a preview. */
+/** Submit authentication and password recovery forms through their respective actions. */
 function auth_submit(form) {
     var operation = form.getAttribute('data-auth-form');
     var passwordInput = form.querySelector('[data-auth-password]');
@@ -67,8 +67,7 @@ function auth_submit(form) {
         return;
     }
 
-    if (operation !== 'login' && operation !== 'signup') {
-        showToast('Password recovery is not available yet.', 'info');
+    if (['login', 'signup', 'forgot-password', 'reset-password'].indexOf(operation) === -1) {
         return;
     }
 
@@ -86,10 +85,10 @@ function auth_submit(form) {
         dataType: 'json'
     }).done(function (response) {
         handleAjaxResponse(response, function (result) {
-            if (result.data && result.data.confirmEmail) {
+            if (result.data && (result.data.confirmEmail || result.data.recoveryEmail || result.data.resetComplete)) {
                 form.reset();
                 form.hidden = true;
-                document.getElementById('authTitle').textContent = 'Check your email';
+                document.getElementById('authTitle').textContent = result.data.resetComplete ? 'Password updated' : 'Check your email';
                 document.querySelector('.auth-heading p').textContent = result.msg;
                 return;
             }

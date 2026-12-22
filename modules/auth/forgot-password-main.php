@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/auth-helpers.php';
+
+$authCsrfToken = auth_guest_page();
 header('Content-Type: text/html; charset=utf-8');
 $authAssetVersion = (new DateTime())->format('YmdHis');
 ?>
@@ -30,7 +33,11 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
                 <h1 id="authTitle">Forgot password?</h1>
                 <p>Enter your email to request a reset link.</p>
             </header>
-            <form class="auth-form" id="authForgotPasswordForm" method="post" data-auth-form="forgot-password">
+            <?php if (($_GET['expired'] ?? '') === '1') { ?>
+                <p class="auth-recovery-notice" role="alert">Request a new reset link and open it in the same browser.</p>
+            <?php } ?>
+            <form class="auth-form" id="authForgotPasswordForm" method="post" action="actions/forgot_password.php" data-auth-form="forgot-password">
+                <input type="hidden" name="csrf_token" value="<?php echo $authCsrfToken; ?>">
                 <div class="auth-field">
                     <label for="authEmail">Email address</label>
                     <input id="authEmail" name="Email" type="email" placeholder="you@example.com" maxlength="254" autocomplete="email" required>
@@ -39,7 +46,7 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
             </form>
             <p class="auth-footer"><a href="login-main.php">&larr; Back to login</a></p>
         </section>
-        <noscript><p class="auth-script-notice">Enable JavaScript to try the form preview.</p></noscript>
+        <noscript><p class="auth-script-notice">Enable JavaScript to continue.</p></noscript>
     </main>
     <div class="app-process-loader" id="loadingOverlay" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
         <div class="app-module-loader-content">

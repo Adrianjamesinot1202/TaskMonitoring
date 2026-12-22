@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth-helpers.php';
 
+auth_handle_recovery_code();
 $authCsrfToken = auth_guest_page();
 header('Content-Type: text/html; charset=utf-8');
 $authAssetVersion = (new DateTime())->format('YmdHis');

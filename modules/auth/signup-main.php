@@ -6,6 +6,7 @@ require_once __DIR__ . '/auth-helpers.php';
 $authCsrfToken = auth_guest_page();
 header('Content-Type: text/html; charset=utf-8');
 $authAssetVersion = (new DateTime())->format('YmdHis');
+$authToday = (new DateTimeImmutable('today', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -26,18 +27,38 @@ $authAssetVersion = (new DateTime())->format('YmdHis');
     <script defer src="script/auth-script.js?v=<?php echo $authAssetVersion; ?>"></script>
 </head>
 <body class="auth-page">
-    <main class="auth-layout">
+    <main class="auth-layout auth-layout-signup">
         <a class="auth-brand" href="login-main.php">Task Monitor</a>
         <section class="auth-card" aria-labelledby="authTitle">
             <header class="auth-heading">
                 <h1 id="authTitle">Create your account</h1>
-                <p>A little more organized, every day.</p>
+                <p>Confirm your email to finish registration.</p>
             </header>
             <form class="auth-form" id="authSignupForm" method="post" action="actions/signup.php" data-auth-form="signup">
                 <input type="hidden" name="csrf_token" value="<?php echo $authCsrfToken; ?>">
+                <div class="auth-field-row">
+                    <div class="auth-field">
+                        <label for="authFirstName">First name <span aria-hidden="true">*</span></label>
+                        <input id="authFirstName" name="FirstName" type="text" placeholder="First name" maxlength="100" autocomplete="given-name" required>
+                    </div>
+                    <div class="auth-field">
+                        <label for="authMiddleName">Middle name</label>
+                        <input id="authMiddleName" name="MiddleName" type="text" placeholder="Optional" maxlength="100" autocomplete="additional-name">
+                    </div>
+                </div>
+                <div class="auth-field-row">
+                    <div class="auth-field">
+                        <label for="authLastName">Last name</label>
+                        <input id="authLastName" name="LastName" type="text" placeholder="Last name" maxlength="100" autocomplete="family-name">
+                    </div>
+                    <div class="auth-field">
+                        <label for="authBirthDate">Birthdate</label>
+                        <input id="authBirthDate" name="BirthDate" type="date" autocomplete="bday" max="<?php echo $authToday; ?>">
+                    </div>
+                </div>
                 <div class="auth-field">
-                    <label for="authName">Full name</label>
-                    <input id="authName" name="FullName" type="text" placeholder="Your name" maxlength="100" autocomplete="name" required>
+                    <label for="authUsername">Username</label>
+                    <input id="authUsername" name="Username" type="text" placeholder="Optional" maxlength="30" autocomplete="off">
                 </div>
                 <div class="auth-field">
                     <label for="authEmail">Email address</label>

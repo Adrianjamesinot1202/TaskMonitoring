@@ -13,64 +13,8 @@ $bucket = 'profile-pictures';
 $accessToken = $_SESSION['access_token'];
 
 try {
-    $names = [];
-    $nameParts = [];
-    $nameFields = [
-        'FirstName' => 'First name',
-        'MiddleName' => 'Middle name',
-        'LastName' => 'Last name',
-    ];
-
-    foreach ($nameFields as $field => $label) {
-        $name = $_POST[$field] ?? '';
-        if (!is_string($name) || !mb_check_encoding($name, 'UTF-8')) {
-            throw new AppValidationException('Enter a valid ' . strtolower($label) . '.');
-        }
-        $name = trim($name);
-        if (mb_strlen($name) > 100 || preg_match('/[\x00-\x1F\x7F]/', $name)) {
-            throw new AppValidationException($label . ' must be up to 100 characters.');
-        }
-        if ($name !== '' && !preg_match('/\S/u', $name)) {
-            $name = '';
-        }
-        $names[$field] = $name;
-        if ($name !== '') {
-            $nameParts[] = $name;
-        }
-    }
-
-    if ($names['FirstName'] === '') {
-        throw new AppValidationException('Enter your first name.');
-    }
-
-    $fullName = implode(' ', $nameParts);
-    $username = $_POST['Username'] ?? '';
-    $birthDate = $_POST['BirthDate'] ?? '';
-
-    if (!is_string($username)) {
-        throw new AppValidationException('Enter a valid username.');
-    }
-    $username = trim($username);
-
-    if (!is_string($birthDate)) {
-        throw new AppValidationException('Enter a valid birthdate.');
-    }
-    if ($birthDate !== '') {
-        $timezone = new DateTimeZone('Asia/Manila');
-        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $birthDate)
-            ? DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate, $timezone)
-            : false;
-        $today = new DateTimeImmutable('today', $timezone);
-        if (!$date || $date->format('Y-m-d') !== $birthDate || $date->format('Y') === '0000' || $date > $today) {
-            throw new AppValidationException('Enter a valid birthdate that is not in the future.');
-        }
-    }
-
-    if (!mb_check_encoding($username, 'UTF-8')
-        || mb_strlen($username) > 30
-        || preg_match('/[\x00-\x1F\x7F]/', $username)) {
-        throw new AppValidationException('Enter a valid username of up to 30 characters.');
-    }
+    $profile = auth_profile_fields($_POST);
+    $fullName = $profile['full_name'];
 
     $conn = task_monitoring_database_connection();
     $conn->beginTransaction();
@@ -90,11 +34,11 @@ try {
     $stmt->execute([
         $taskMonitoringUserID,
         $fullName,
-        $names['FirstName'],
-        $names['MiddleName'] === '' ? null : $names['MiddleName'],
-        $names['LastName'] === '' ? null : $names['LastName'],
-        $birthDate === '' ? null : $birthDate,
-        $username === '' ? null : $username,
+        $profile['first_name'],
+        $profile['middle_name'],
+        $profile['last_name'],
+        $profile['birth_date'],
+        $profile['username'],
     ]);
     $oldAvatar = auth_profile_avatar_path($stmt->fetchColumn() ?: null, $taskMonitoringUserID);
     $stmt->closeCursor();

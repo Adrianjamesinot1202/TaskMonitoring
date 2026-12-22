@@ -5,19 +5,17 @@ require_once dirname(__DIR__) . '/auth-helpers.php';
 
 try {
     $credentials = auth_credentials();
-    $name = is_string($_POST['FullName'] ?? null) ? trim($_POST['FullName']) : '';
+    $profile = auth_profile_fields($_POST);
+    auth_new_password($credentials['password'], $_POST['ConfirmPassword'] ?? null);
 
-    if ($name === '' || !mb_check_encoding($name, 'UTF-8') || mb_strlen($name) > 100) {
-        throw new AppValidationException('Enter a full name of up to 100 characters.');
+    if ($profile['username'] !== null) {
+        $stmt = task_monitoring_database_connection()->prepare('SELECT 1 FROM public.dbprofile WHERE LOWER(username) = LOWER(?)');
+        $stmt->execute([$profile['username']]);
+        if ($stmt->fetchColumn()) {
+            throw new AppValidationException('This username is already taken.');
+        }
     }
-    if (mb_strlen($credentials['password']) < 8) {
-        throw new AppValidationException('Use at least 8 characters for your password.');
-    }
-    if ($credentials['password'] !== ($_POST['ConfirmPassword'] ?? null)) {
-        throw new AppValidationException('Passwords do not match.');
-    }
-
-    $credentials['data'] = ['full_name' => $name];
+    $credentials['data'] = $profile;
     $result = auth_request('signup', $credentials);
 
     if (empty($result['access_token'])) {

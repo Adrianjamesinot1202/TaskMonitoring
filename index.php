@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+if (isset($_GET['code']) && is_string($_GET['code']) && strlen($_GET['code']) <= 1024) {
+    header('Location: modules/auth/login-main.php?code=' . rawurlencode($_GET['code']), true, 303);
+    exit;
+}
+
 define('APP_WORKSPACE_PAGE', true);
 require_once __DIR__ . '/check_session.php';
 $appVersion = require __DIR__ . '/config/app-version.php';
